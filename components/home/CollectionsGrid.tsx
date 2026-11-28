@@ -1,17 +1,27 @@
-import Image from "next/image";
 import Link from "next/link";
 import { FadeIn } from "@/components/ui/FadeIn";
 import { COLLECTIONS as ALL_COLLECTIONS } from "@/config/collections";
+import { tileWidths } from "@/lib/tile-grid";
+import { TileImage } from "@/components/ui/TileImage";
 
 // The product-type collections, taken from the shared config so the homepage
 // and the footer always offer the same categories.
 const COLLECTIONS = ALL_COLLECTIONS.filter((c) =>
-  ["rings", "pendants", "anklets", "bracelets"].includes(c.slug)
+  ["rings", "pendants", "anklets", "earrings", "bracelets"].includes(c.slug)
 ).map((c) => ({
   src: c.image,
   label: c.label,
   href: `/collections/${c.slug}`,
 }));
+
+// Below lg the grid has two per row; an odd tile out takes the whole row at the
+// height of a normal tile, worked out from the grid's width (gap 8px, 16px from
+// sm). Five fit one row on large screens.
+const PHONE_WIDTHS = tileWidths(COLLECTIONS.length, 2);
+const PHONE_TILE: Record<number, string> = {
+  1: "aspect-[3/4]",
+  2: "col-span-2 h-[calc((100cqw_-_8px)*2/3)] sm:h-[calc((100cqw_-_16px)*2/3)] lg:col-span-1 lg:h-auto lg:aspect-[3/4]",
+};
 
 export function CollectionsGrid() {
   return (
@@ -35,18 +45,23 @@ export function CollectionsGrid() {
           </Link>
         </FadeIn>
 
-        {/* 3-column grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+        {/* One row of five on large screens */}
+        <div className="@container grid grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-4">
           {COLLECTIONS.map((col, i) => (
-            <FadeIn key={col.label} delay={i * 80}>
-              <Link href={col.href} className="group block relative overflow-hidden rounded-2xl bg-pewter aspect-[3/4]">
-                <Image
-                  src={col.src}
-                  alt={col.label}
-                  fill
-                  className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  sizes="(max-width: 1024px) 50vw, 25vw"
-                />
+            <FadeIn key={col.label} delay={i * 80} className={PHONE_TILE[PHONE_WIDTHS[i]]}>
+              <Link href={col.href} className="group block relative overflow-hidden rounded-2xl bg-pewter h-full">
+                {PHONE_WIDTHS[i] > 1 ? (
+                  // Stretched below lg: show the whole photo there, a normal tile from lg.
+                  <TileImage
+                    src={col.src}
+                    alt={col.label}
+                    sizes="(max-width: 1024px) 100vw, 20vw"
+                    stretchedClass="lg:hidden"
+                    normalClass="hidden lg:block"
+                  />
+                ) : (
+                  <TileImage src={col.src} alt={col.label} sizes="(max-width: 1024px) 50vw, 20vw" />
+                )}
                 <div className="absolute inset-0 bg-black/15 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/50 to-transparent px-3 pb-3 pt-10 sm:px-6 sm:pb-6 sm:pt-16">
                   <p className="font-display font-light text-[0.95rem] sm:text-[1.3rem] leading-tight tracking-[0.04em] sm:tracking-[0.06em] text-white">

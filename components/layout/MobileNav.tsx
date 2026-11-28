@@ -12,6 +12,7 @@ const PRODUCT_TYPES = [
   { label: "Bracelets", href: "/collections/bracelets" },
   { label: "Pendants", href: "/collections/pendants" },
   { label: "Anklets", href: "/collections/anklets" },
+  { label: "Earrings", href: "/collections/earrings" },
 ] as const;
 
 const NAV_LINKS = [

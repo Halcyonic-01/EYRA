@@ -32,7 +32,7 @@ export interface Product {
   description: string;
   images: string[];
   inStock: number;
-  type: "ring" | "pendant" | "bracelet" | "anklet";
+  type: "ring" | "pendant" | "bracelet" | "anklet" | "earring";
   /** Who the product is for, from its Medusa categories. Empty when none are set. */
   audiences?: Audience[];
   /** Medusa variant ID for the cheapest/default variant. Undefined for mock data. */

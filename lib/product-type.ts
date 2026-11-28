@@ -6,7 +6,7 @@
  * matter, so a type added in the admin later needs no code change. Free of
  * server-only code so it can be tested on its own.
  */
-export type UiProductType = "ring" | "pendant" | "bracelet" | "anklet";
+export type UiProductType = "ring" | "pendant" | "bracelet" | "anklet" | "earring";
 
 // "chain" and "necklace" still resolve to pendant, so older Medusa type names keep working.
 const UI_TYPES: Record<string, UiProductType> = {
@@ -17,6 +17,7 @@ const UI_TYPES: Record<string, UiProductType> = {
   bracelet: "bracelet",
   bangle: "bracelet",
   anklet: "anklet",
+  earring: "earring",
 };
 
 const singular = (raw: string | null | undefined): string => (raw ?? "").trim().toLowerCase().replace(/s$/, "");

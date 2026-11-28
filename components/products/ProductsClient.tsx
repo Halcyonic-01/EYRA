@@ -7,7 +7,7 @@ import { Dropdown } from "@/components/ui/Dropdown";
 import type { Audience, Product } from "./types";
 import { buildSearchIndex, searchProducts } from "@/lib/search";
 
-type ProductType = "ring" | "pendant" | "bracelet" | "anklet";
+type ProductType = "ring" | "pendant" | "bracelet" | "anklet" | "earring";
 type SortOption = "trending" | "price-asc" | "price-desc" | "newest";
 type PriceRange = "all" | "under-1500" | "1500-2500" | "2500-4000" | "above-4000";
 
@@ -31,6 +31,7 @@ const TYPE_OPTIONS: { label: string; value: ProductType }[] = [
   { label: "Pendants", value: "pendant" },
   { label: "Bracelets", value: "bracelet" },
   { label: "Anklets", value: "anklet" },
+  { label: "Earrings", value: "earring" },
 ];
 
 const AUDIENCE_OPTIONS: { label: string; value: Audience }[] = [

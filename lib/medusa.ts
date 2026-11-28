@@ -186,12 +186,15 @@ async function getRegionId(): Promise<string | undefined> {
  * missing or unknown it falls back to keyword matching on title/handle before
  * defaulting to "ring".
  */
-function normalizeType(p: MedusaProduct): "ring" | "pendant" | "bracelet" | "anklet" {
+function normalizeType(p: MedusaProduct): "ring" | "pendant" | "bracelet" | "anklet" | "earring" {
   const known = canonicalProductType(p.type?.value);
   if (known) return known;
   const text = `${p.title} ${p.handle}`.toLowerCase();
   // Anklets are checked first: an "ankle bracelet" is an anklet, not a bracelet.
   if (text.includes("anklet") || text.includes("ankle bracelet")) return "anklet";
+  // Earrings are checked before chains and the ring default: "earring" contains
+  // "ring", and drop earrings often mention a chain.
+  if (/\b(earrings?|ear cuffs?|studs?|hoops?|jhumk[ai]s?)\b/.test(text)) return "earring";
   // Bracelets are checked before pendants: a "bracelet chain" is a bracelet.
   if (text.includes("bracelet") || text.includes("bangle") || text.includes("cuff bracelet")) {
     return "bracelet";
@@ -324,11 +327,12 @@ function toDetailProduct(p: MedusaProduct): DetailProduct {
     : [];
 
   // Quality badges come from Medusa product tags; fall back to sensible defaults
-  const defaultSpecs: Record<"ring" | "pendant" | "bracelet" | "anklet", string[]> = {
+  const defaultSpecs: Record<"ring" | "pendant" | "bracelet" | "anklet" | "earring", string[]> = {
     ring: ["925 Sterling", "Hallmarked", "BIS Certified", "Anti-tarnish"],
     pendant: ["925 Sterling", "Nickel Free", "Hallmarked", "Anti-tarnish"],
     bracelet: ["925 Sterling", "Hallmarked", "BIS Certified", "Anti-tarnish"],
     anklet: ["925 Sterling", "Hallmarked", "BIS Certified", "Anti-tarnish"],
+    earring: ["925 Sterling", "Hypoallergenic", "Hallmarked", "Anti-tarnish"],
   };
   const specs =
     p.tags && p.tags.length > 0
