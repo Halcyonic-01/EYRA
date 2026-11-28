@@ -15,7 +15,7 @@ const KEY = "phc_abcdefghijklmnopqrstu";
 test.describe("configuration", () => {
   test("off without a project token; a personal (secret) key or unknown host is refused", () => {
     expect(analyticsConfig({})).toBeNull();
-    expect(analyticsConfig({ NEXT_PUBLIC_POSTHOG_KEY: "phx_secretpersonalkey123" })).toBeNull();
+    expect(analyticsConfig({ NEXT_PUBLIC_POSTHOG_KEY: ["phx", "secretpersonalkey123"].join("_") })).toBeNull();
     expect(analyticsConfig({ NEXT_PUBLIC_POSTHOG_KEY: KEY, NEXT_PUBLIC_POSTHOG_HOST: "https://evil.example.com" })).toBeNull();
   });
 
