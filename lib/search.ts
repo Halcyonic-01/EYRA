@@ -54,6 +54,7 @@ const SYNONYM_GROUPS: string[][] = [
   ["chain", "necklace", "neckchain", "haar"],
   ["pendant", "locket", "charm"],
   ["anklet", "payal", "paayal", "pajeb", "ankle"],
+  ["earring", "jhumka", "jhumki", "stud", "hoop", "bali", "ear"],
   ["bracelet", "kada", "kara", "bangle", "cuff", "wristlet"],
   ["silver", "sterling", "925", "chandi", "chaandi"],
   ["men", "man", "him", "his", "male", "boy", "gent", "guy", "husband", "boyfriend", "dad", "father", "brother"],
@@ -168,7 +169,8 @@ export function buildSearchIndex(products: Product[]): SearchIndex {
 function wordMatch(query: string, word: string): number {
   if (query === word) return 1;
   if (query.length >= 2 && word.startsWith(query)) return 0.75 + 0.2 * (query.length / word.length);
-  if (query.length >= 4 && word.includes(query)) return 0.45;
+  // Not inside a category word, so "ring" does not find every "earring".
+  if (query.length >= 4 && !SYNONYMS.has(word) && word.includes(query)) return 0.45;
   return 0;
 }
 

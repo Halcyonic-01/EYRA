@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { canonicalProductType, weightKey } from "../../lib/product-type";
 
 // The product type names in the production admin are "Rings", "Pendants",
-// "Anklets" and "Bracelets". The site must group and weigh them correctly.
+// "Anklets", "Bracelets" and "Earrings". The site must group and weigh them correctly.
 
 test.describe("product type to page grouping", () => {
   test("the production admin's names map to the site's groups", () => {
@@ -10,10 +10,11 @@ test.describe("product type to page grouping", () => {
     expect(canonicalProductType("Pendants")).toBe("pendant");
     expect(canonicalProductType("Anklets")).toBe("anklet");
     expect(canonicalProductType("Bracelets")).toBe("bracelet");
+    expect(canonicalProductType("Earrings")).toBe("earring");
   });
 
   test("the lower case single words used before still work", () => {
-    for (const name of ["ring", "pendant", "bracelet", "anklet"] as const) {
+    for (const name of ["ring", "pendant", "bracelet", "anklet", "earring"] as const) {
       expect(canonicalProductType(name)).toBe(name);
     }
   });

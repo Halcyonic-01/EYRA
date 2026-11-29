@@ -1,10 +1,35 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { CtaBanner } from "@/components/home/CtaBanner";
 import { NewsletterBanner } from "@/components/home/NewsletterBanner";
 import { COLLECTIONS, filterByCollection } from "@/config/collections";
 import { getProducts } from "@/lib/medusa";
+import { tileWidths } from "@/lib/tile-grid";
+import { TileImage } from "@/components/ui/TileImage";
+
+// One tile per row on phones, two from sm and three from lg. Tiles in a short
+// last row share it at the height of a normal tile, worked out from the grid's
+// width (gap 20px). lg uses six columns so a row of two can split it evenly.
+const SM_TILE: Record<number, string> = {
+  1: "sm:col-span-1",
+  2: "sm:col-span-2 sm:aspect-auto sm:h-[calc((100cqw_-_20px)*2/3)]",
+};
+const LG_TILE: Record<number, string> = {
+  1: "lg:col-span-2 lg:aspect-[3/4] lg:h-auto",
+  1.5: "lg:col-span-3 lg:aspect-auto lg:h-[calc((100cqw_-_40px)*4/9)]",
+  3: "lg:col-span-6 lg:aspect-auto lg:h-[calc((100cqw_-_40px)*4/9)]",
+};
+const SM_WIDTHS = tileWidths(COLLECTIONS.length, 2);
+const LG_WIDTHS = tileWidths(COLLECTIONS.length, 3);
+
+// A stretched tile shows its whole photo over a blurred copy (TileImage), only at
+// the sizes where it is stretched: keyed by [stretched from sm, stretched from lg].
+const FIT: Record<string, { stretched?: string; normal?: string }> = {
+  "false,false": {},
+  "true,false": { stretched: "hidden sm:block lg:hidden", normal: "sm:hidden lg:block" },
+  "false,true": { stretched: "hidden lg:block", normal: "lg:hidden" },
+  "true,true": { stretched: "hidden sm:block", normal: "sm:hidden" },
+};
 
 export const metadata: Metadata = {
   title: "Collections",
@@ -31,21 +56,22 @@ export default async function CollectionsPage() {
           </div>
 
           {/* Collection tiles */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {COLLECTIONS.map((collection) => {
+          <div className="@container grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-5">
+            {COLLECTIONS.map((collection, i) => {
               const count = filterByCollection(products, collection).length;
+              const fit = FIT[`${SM_WIDTHS[i] > 1},${LG_WIDTHS[i] > 1}`];
               return (
                 <Link
                   key={collection.slug}
                   href={`/collections/${collection.slug}`}
-                  className="group block relative overflow-hidden bg-pewter aspect-[3/4]"
+                  className={`group block relative overflow-hidden bg-pewter aspect-[3/4] ${SM_TILE[SM_WIDTHS[i]]} ${LG_TILE[LG_WIDTHS[i]]}`}
                 >
-                  <Image
+                  <TileImage
                     src={collection.image}
                     alt={collection.label}
-                    fill
-                    className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    stretchedClass={fit.stretched}
+                    normalClass={fit.normal}
+                    sizes={`(max-width: 640px) 100vw, (max-width: 1024px) ${SM_WIDTHS[i] * 50}vw, ${Math.round(LG_WIDTHS[i] * 33)}vw`}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent pointer-events-none" />
 

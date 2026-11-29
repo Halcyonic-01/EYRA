@@ -24,7 +24,7 @@ const MEDUSA_BASE = (
 export interface ShipmentItem {
   name: string;
   sku: string;
-  type: string;       // "ring" | "pendant" | "bracelet" | "anklet"
+  type: string;       // "ring" | "pendant" | "bracelet" | "anklet" | "earring"
   quantity: number;
   price: number;      // unit price in rupees
   /** Pieces in one unit: 2 for a pair of anklets. Counts toward weight only. */

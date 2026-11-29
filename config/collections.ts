@@ -54,6 +54,15 @@ export const COLLECTIONS: readonly Collection[] = [
     image: "/images/collection-anklets.jpg",
   },
   {
+    slug: "earrings",
+    label: "Earrings",
+    description:
+      "Studs, hoops, and drops in 925 sterling silver, light enough to wear all day.",
+    types: ["earring"],
+    // Stand-in until an earrings photo is supplied.
+    image: "/images/cta-image.jpg",
+  },
+  {
     slug: "bracelets",
     label: "Bracelets",
     description:
@@ -92,6 +101,7 @@ const SLUG_ALIASES: Record<string, string> = {
   necklaces: "pendants",
   ring: "rings",
   anklet: "anklets",
+  earring: "earrings",
   bracelet: "bracelets",
   her: "for-her",
   him: "for-him",
