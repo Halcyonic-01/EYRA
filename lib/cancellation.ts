@@ -48,7 +48,7 @@ export interface CancellationSummary {
   status: "processing" | "completed" | "needs_attention";
   refund_status: RefundStatus;
   refund_error: string | null;
-  razorpay_refund_id: string | null;
+  provider_refund_id: string | null;
   wallet_expires_at: string | null;
   created_at: string;
   completed_at: string | null;

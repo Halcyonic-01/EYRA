@@ -190,10 +190,15 @@ export default function CancelOrderPanel({ orderId, preview }: Props) {
         </div>
         <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="font-sans text-[14px] text-black">
-              You can cancel until <strong className="font-semibold">{windowEnds ? formatIst(windowEnds) : ""}</strong>
-              {windowEnds && now !== null && <span className="text-[#626262]"> ({timeLeft(windowEnds, now)} left)</span>}.
-            </p>
+            {windowEnds ? (
+              <p className="font-sans text-[14px] text-black">
+                You can cancel until <strong className="font-semibold">{formatIst(windowEnds)}</strong>
+                {now !== null && <span className="text-[#626262]"> ({timeLeft(windowEnds, now)} left)</span>}.
+              </p>
+            ) : (
+              // Just after an order is placed the deadline is not set yet: say so without a blank time.
+              <p className="font-sans text-[14px] text-black">You can cancel this order until we start preparing it for shipping.</p>
+            )}
             <p className="mt-1 font-sans text-[12px] text-[#909090]">
               After that we start preparing your order for shipping, and it can no longer be cancelled.
             </p>

@@ -1,6 +1,7 @@
 import { ORDERED_STEPS, detectStep, recordedStatusNote, recordedStep } from "@/lib/tracking-steps";
 import { totalAfterWallet, walletCreditOf } from "@/lib/order-credit";
 import type { Metadata } from "next";
+import { cache } from "react";
 import { formatRupees } from "@/lib/money";
 import { getCurrentUser } from "@/lib/current-user";
 import { redirect, notFound } from "next/navigation";
@@ -104,7 +105,8 @@ const ADMIN_BASE = (
   process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ?? "http://localhost:9000"
 ).replace(/\/$/, "");
 
-async function fetchOrder(orderId: string): Promise<MedusaOrder | null> {
+// Cached per request: the page and its title share one fetch.
+const fetchOrder = cache(async function fetchOrder(orderId: string): Promise<MedusaOrder | null> {
   const key = process.env.MEDUSA_ADMIN_API_KEY;
   if (!key) return null;
   try {
@@ -121,7 +123,7 @@ async function fetchOrder(orderId: string): Promise<MedusaOrder | null> {
   } catch {
     return null;
   }
-}
+});
 
 async function fetchTracking(awbCode: string): Promise<TrackActivity[]> {
   const token = await getShiprocketToken();
@@ -150,7 +152,11 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  return { title: `Order ${id.slice(0, 8).toUpperCase()}` };
+  // The order number only for its owner; anyone else gets a plain title (the page itself is a 404 for them).
+  const user = await getCurrentUser();
+  const order = user ? await fetchOrder(id) : null;
+  const owner = order && order.customer_id === user?.publicMetadata?.medusaCustomerId;
+  return { title: owner ? `Order #${order.display_id}` : "Order" };
 }
 
 /* ── Helpers ──────────────────────────────────────────────── */
