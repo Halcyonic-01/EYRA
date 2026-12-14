@@ -113,10 +113,16 @@ function RadioRow({
 export function ProductsClient({
   products,
   initialQuery = "",
+  headingLevel = "h1",
+  headingId,
 }: {
   products: Product[];
   initialQuery?: string;
+  /** h2 when embedded in a page that already has its own h1, such as the homepage. */
+  headingLevel?: "h1" | "h2";
+  headingId?: string;
 }) {
+  const Heading = headingLevel;
   const [selectedTypes, setSelectedTypes] = useState<ProductType[]>([]);
   const [selectedAudiences, setSelectedAudiences] = useState<Audience[]>([]);
   const [priceRange, setPriceRange] = useState<PriceRange>("all");
@@ -229,9 +235,9 @@ export function ProductsClient({
 
       {/* Page title */}
       <div className="py-5">
-        <h1 className="font-sans font-normal text-[28px] leading-[42px] text-black">
+        <Heading id={headingId} className="font-sans font-normal text-[28px] leading-[42px] text-black">
           All Products ({filtered.length} results)
-        </h1>
+        </Heading>
         {searchNotice && (
           <p role="status" className="mt-1 font-sans font-normal text-[14px] text-[#626262]">
             {searchNotice}
