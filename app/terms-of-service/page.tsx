@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import { LegalDocument, TextLink } from "@/components/layout/LegalDocument";
 import { storeConfig } from "@/config/storeConfig";
 import { describeWindow } from "@/lib/cancellation";
+import { canonical } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  alternates: canonical("/terms-of-service"),
   title: "Terms of Service",
   description:
     "The terms that apply when you browse or buy from EYRA, operated by EYRA JEWELS PRIVATE LIMITED.",

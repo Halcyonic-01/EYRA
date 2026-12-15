@@ -5,8 +5,10 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { NewsletterBanner } from "@/components/home/NewsletterBanner";
 import { storeConfig } from "@/config/storeConfig";
+import { canonical } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  alternates: canonical("/contact"),
   title: "Contact",
   description:
     "Get in touch with the EYRA team about an order, a return, or anything else.",

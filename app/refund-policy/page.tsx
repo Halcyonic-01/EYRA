@@ -3,8 +3,10 @@ import { LegalDocument, TextLink, type Highlight, type LegalSection } from "@/co
 import { storeConfig } from "@/config/storeConfig";
 import { COD_CHARGE } from "@/config/offers";
 import { describeWindow } from "@/lib/cancellation";
+import { canonical } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  alternates: canonical("/refund-policy"),
   title: "Returns, Exchanges and Refunds",
   description:
     "How to cancel an order before it ships, what to do once it has shipped, EYRA's 15-day return and 7-day exchange terms, how returns are settled as store credit, reverse pickup, and what we need to process a transit damage claim.",

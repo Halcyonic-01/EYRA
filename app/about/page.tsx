@@ -6,8 +6,10 @@ import { StatsBar } from "@/components/home/StatsBar";
 import { CtaBanner } from "@/components/home/CtaBanner";
 import { NewsletterBanner } from "@/components/home/NewsletterBanner";
 import { FadeIn } from "@/components/ui/FadeIn";
+import { canonical } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  alternates: canonical("/about"),
   title: "About",
   description:
     "EYRA makes 925 sterling silver jewellery for people who wear their identity. Here is how we started and what we stand for.",

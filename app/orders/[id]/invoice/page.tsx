@@ -9,6 +9,7 @@ import { InvoiceDocument } from "@/components/orders/InvoiceDocument";
 import { PrintButton } from "@/components/orders/PrintButton";
 import { fetchInvoiceOrder } from "@/lib/invoice-order";
 import { sellerIssues } from "@/lib/invoice-view";
+import { PRIVATE_ROBOTS } from "@/lib/seo";
 
 /* ── Helpers ──────────────────────────────────────────────── */
 
@@ -18,7 +19,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  return { title: `Invoice ${id.slice(0, 8).toUpperCase()}` };
+  return { title: `Invoice ${id.slice(0, 8).toUpperCase()}`, robots: PRIVATE_ROBOTS };
 }
 
 /* ── Page ─────────────────────────────────────────────────── */

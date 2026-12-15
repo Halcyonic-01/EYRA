@@ -7,8 +7,9 @@ import ReturnRequestForm, { type RequestableItem } from "@/components/orders/Ret
 import { storeConfig } from "@/config/storeConfig";
 import { fetchOrderForReturn, listReturnRequests } from "@/lib/medusa-returns";
 import { eligibility } from "@/lib/return-requests";
+import { PRIVATE_ROBOTS } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Return or exchange" };
+export const metadata: Metadata = { title: "Return or exchange", robots: PRIVATE_ROBOTS };
 
 function formatDay(iso: string): string {
   return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });

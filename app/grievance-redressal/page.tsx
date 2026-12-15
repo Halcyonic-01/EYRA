@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { LegalDocument, TextLink } from "@/components/layout/LegalDocument";
 import { storeConfig } from "@/config/storeConfig";
+import { canonical } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  alternates: canonical("/grievance-redressal"),
   title: "Grievance Redressal",
   description:
     "EYRA's designated Grievance and Nodal Officer, contact details, and resolution timelines under the Consumer Protection (E-Commerce) Rules, 2020.",

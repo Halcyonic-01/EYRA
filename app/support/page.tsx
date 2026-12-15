@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { SupportClient } from "@/components/support/SupportClient";
 import { storeConfig } from "@/config/storeConfig";
+import { canonical } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  alternates: canonical("/support"),
   title: "Support",
   description: "Get help with orders, shipping, returns, and anything else you need.",
 };

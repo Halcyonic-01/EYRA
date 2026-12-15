@@ -7,8 +7,10 @@ import { CtaBanner } from "@/components/home/CtaBanner";
 import { NewsletterBanner } from "@/components/home/NewsletterBanner";
 import { FadeIn } from "@/components/ui/FadeIn";
 import { storeConfig } from "@/config/storeConfig";
+import { canonical } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  alternates: canonical("/craftsmanship"),
   title: "Craftsmanship",
   description:
     "How EYRA jewellery is made, from 925 sterling stock through hallmarking, finishing, and quality control.",

@@ -1,0 +1,22 @@
+import type { MetadataRoute } from "next";
+import { COLLECTIONS } from "@/config/collections";
+import { isLaunchMode } from "@/lib/launch-mode";
+import { getProducts } from "@/lib/medusa";
+import { SITE_URL, STATIC_PATHS } from "@/lib/seo";
+
+// LAUNCH_MODE is read per request. Product data is still cached by lib/medusa.ts.
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Nothing is indexable while every URL serves the launch page.
+  if (isLaunchMode()) return [];
+
+  // Published products shown in the shop; hidden ones (the tote) are already left out.
+  const products = await getProducts();
+
+  return [
+    ...STATIC_PATHS.map((path) => ({ url: `${SITE_URL}${path === "/" ? "" : path}` })),
+    ...COLLECTIONS.map((c) => ({ url: `${SITE_URL}/collections/${c.slug}` })),
+    ...products.map((p) => ({ url: `${SITE_URL}/products/${encodeURIComponent(p.id)}` })),
+  ];
+}

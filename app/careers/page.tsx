@@ -4,8 +4,10 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { NewsletterBanner } from "@/components/home/NewsletterBanner";
 import { FadeIn } from "@/components/ui/FadeIn";
 import { storeConfig } from "@/config/storeConfig";
+import { canonical } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  alternates: canonical("/careers"),
   title: "Careers",
   description:
     "Work with EYRA. Open roles, how we hire, and how to reach us if nothing fits.",

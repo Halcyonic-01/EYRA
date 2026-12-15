@@ -6,6 +6,7 @@ import { COLLECTIONS, filterByCollection } from "@/config/collections";
 import { getProducts } from "@/lib/medusa";
 import { tileWidths } from "@/lib/tile-grid";
 import { TileImage } from "@/components/ui/TileImage";
+import { canonical } from "@/lib/seo";
 
 // One tile per row on phones, two from sm and three from lg. Tiles in a short
 // last row share it at the height of a normal tile, worked out from the grid's
@@ -32,6 +33,7 @@ const FIT: Record<string, { stretched?: string; normal?: string }> = {
 };
 
 export const metadata: Metadata = {
+  alternates: canonical("/collections"),
   title: "Collections",
   description:
     "Explore every EYRA collection of 925 sterling silver jewellery, from stacking rings to layered chains and delicate anklets.",

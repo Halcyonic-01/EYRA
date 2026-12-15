@@ -12,6 +12,7 @@ import { HeroSection } from "@/components/home/HeroSection";
 import { syncMedusaCustomer } from "@/lib/medusa-customer";
 import { LAUNCH_HEADER } from "@/lib/launch-mode";
 import { storeConfig } from "@/config/storeConfig";
+import { SITE_URL } from "@/lib/seo";
 
 /* Poppins, UI / body font (replaces Inter; matches Figma Poppins usage) */
 const poppins = Poppins({
@@ -40,6 +41,8 @@ const alexBrush = Alex_Brush({
 });
 
 export const metadata: Metadata = {
+  // Canonical and Open Graph URLs resolve against the production address.
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "EYRA Jewels",
     template: "%s | EYRA",

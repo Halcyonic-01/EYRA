@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { HomeSearch } from "./HomeSearch";
 
@@ -38,17 +39,15 @@ export function HeroSection() {
         {/* Phones: the box takes the image's own shape (2472x1366), so nothing is cropped and both
             baked-in captions show in full. From sm up the height rule is the one it always had. */}
         <div className="relative overflow-hidden rounded-2xl bg-pewter aspect-[2472/1366] sm:aspect-auto sm:h-[clamp(340px,55vw,700px)]">
-          {/* Video element, swap src for a real .mp4 when available */}
-          <video
-            autoPlay
-            muted
-            loop
-            playsInline
-            poster="/images/Hero-bg.png"
-            className="absolute inset-0 w-full h-full object-cover object-top"
-          >
-            {/* <source src="/videos/hero.mp4" type="video/mp4" /> */}
-          </video>
+          {/* LCP element: preloaded and resized (was a source-less video's 228 KB PNG poster). */}
+          <Image
+            src="/images/Hero-bg.png"
+            alt="A woman wearing EYRA 925 sterling silver rings. Inspired by timeless artistry and crafted to become a part of your everyday identity."
+            fill
+            preload
+            sizes="(min-width: 1280px) 1152px, (min-width: 1024px) calc(100vw - 128px), calc(100vw - 48px)"
+            className="object-cover object-top"
+          />
 
           {/* Dark gradient overlay, bottom only, preserves image */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent pointer-events-none" />

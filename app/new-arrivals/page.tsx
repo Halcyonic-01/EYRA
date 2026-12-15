@@ -4,8 +4,10 @@ import { CtaBanner } from "@/components/home/CtaBanner";
 import { NewsletterBanner } from "@/components/home/NewsletterBanner";
 import { ProductGrid } from "@/components/products/ProductGrid";
 import { getProducts } from "@/lib/medusa";
+import { canonical } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  alternates: canonical("/new-arrivals"),
   title: "New Arrivals",
   description:
     "The latest 925 sterling silver pieces to join the EYRA catalogue, fresh from the workshop.",

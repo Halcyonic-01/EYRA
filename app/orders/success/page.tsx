@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { formatRupees } from "@/lib/money";
+import { PRIVATE_ROBOTS } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  robots: PRIVATE_ROBOTS,
   title: "Order Confirmed",
   description: "Your EYRA order has been placed successfully.",
 };

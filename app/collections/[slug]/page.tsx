@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { CollectionFilter } from "@/components/collections/CollectionFilter";
 import { CtaBanner } from "@/components/home/CtaBanner";
 import { NewsletterBanner } from "@/components/home/NewsletterBanner";
@@ -13,6 +13,7 @@ import {
   getNarrowingCollections,
 } from "@/config/collections";
 import { getProducts } from "@/lib/medusa";
+import { canonical } from "@/lib/seo";
 
 // Collections are a fixed, known set, so anything outside it is a genuine 404.
 // Without this, Next streams a 200 shell (the root loading.tsx opens a Suspense
@@ -35,6 +36,8 @@ export async function generateMetadata({
   return {
     title: collection.label,
     description: collection.description,
+    // Filtered views (?filter=for-her) and aliases point at the collection itself.
+    alternates: canonical(`/collections/${collection.slug}`),
   };
 }
 
@@ -50,12 +53,12 @@ export default async function CollectionPage({
 
   // "New" is a recency view rather than a product type, and lives at its own
   // top-level route. The homepage hero still links here, so keep it resolving.
-  if (slug === "new") redirect("/new-arrivals");
+  if (slug === "new") permanentRedirect("/new-arrivals");
 
   // Send aliases (/collections/necklaces, /collections/chains) to the canonical URL so there is a
   // single indexable address per collection.
-  const canonical = canonicalSlug(slug);
-  if (canonical) redirect(`/collections/${canonical}`);
+  const canonicalTo = canonicalSlug(slug);
+  if (canonicalTo) permanentRedirect(`/collections/${canonicalTo}`);
 
   const collection = getCollection(slug);
   if (!collection) notFound();

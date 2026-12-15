@@ -3,8 +3,10 @@ import { LegalDocument, TextLink, type LegalSection } from "@/components/layout/
 import { storeConfig } from "@/config/storeConfig";
 import { COD_CHARGE, TOTE_MIN_SUBTOTAL } from "@/config/offers";
 import { describeWindow } from "@/lib/cancellation";
+import { canonical } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  alternates: canonical("/shipping-policy"),
   title: "Shipping and Delivery Policy",
   description:
     "Dispatch times, courier partners, delivery timelines, shipping charges, transit insurance, invoices, and live order tracking for EYRA orders across India.",

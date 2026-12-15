@@ -6,8 +6,10 @@ import { NewsletterBanner } from "@/components/home/NewsletterBanner";
 import { FadeIn } from "@/components/ui/FadeIn";
 import { SIZE_CHART } from "@/lib/sizing";
 import { storeConfig } from "@/config/storeConfig";
+import { canonical } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  alternates: canonical("/authenticity-and-care"),
   title: "Authenticity, Care and Sizing",
   description:
     "925 sterling silver purity and BIS hallmarking explained, anti-tarnish coating, care instructions, and the EYRA ring sizing chart.",

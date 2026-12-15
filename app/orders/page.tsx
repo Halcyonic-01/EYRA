@@ -3,8 +3,10 @@ import { getCurrentUser } from "@/lib/current-user";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { orderListStatus } from "@/lib/order-list-status";
+import { PRIVATE_ROBOTS } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  robots: PRIVATE_ROBOTS,
   title: "My Orders",
   description: "View your EYRA order history.",
 };

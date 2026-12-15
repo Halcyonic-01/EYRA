@@ -4,8 +4,10 @@ import { WalletView } from "@/components/wallet/WalletView";
 import { getWallet } from "@/lib/medusa-wallet";
 import { getWalletCustomer } from "@/lib/wallet-customer";
 import { storeConfig } from "@/config/storeConfig";
+import { PRIVATE_ROBOTS } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  robots: PRIVATE_ROBOTS,
   title: "Wallet",
   description: "Your EYRA store credit from returns and exchanges.",
 };

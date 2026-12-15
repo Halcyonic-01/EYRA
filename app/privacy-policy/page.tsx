@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { LegalDocument, TextLink } from "@/components/layout/LegalDocument";
 import { storeConfig } from "@/config/storeConfig";
+import { canonical } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  alternates: canonical("/privacy-policy"),
   title: "Privacy Policy",
   description:
     "How EYRA JEWELS PRIVATE LIMITED collects, uses, processes, and protects your personal information under the IT Act and the DPDP Act.",

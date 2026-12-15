@@ -16,6 +16,7 @@ import CancellationBanner from "@/components/orders/CancellationBanner";
 import { invoiceInfo } from "@/lib/invoice-kind";
 import { fetchCancellationPreview } from "@/lib/medusa-cancellation";
 import { listCreditNotes } from "@/lib/medusa-credit-notes";
+import { PRIVATE_ROBOTS } from "@/lib/seo";
 
 /* ── Medusa types ─────────────────────────────────────────── */
 
@@ -156,7 +157,7 @@ export async function generateMetadata({
   const user = await getCurrentUser();
   const order = user ? await fetchOrder(id) : null;
   const owner = order && order.customer_id === user?.publicMetadata?.medusaCustomerId;
-  return { title: owner ? `Order #${order.display_id}` : "Order" };
+  return { title: owner ? `Order #${order.display_id}` : "Order", robots: PRIVATE_ROBOTS };
 }
 
 /* ── Helpers ──────────────────────────────────────────────── */

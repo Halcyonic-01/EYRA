@@ -4,8 +4,10 @@ import { CtaBanner } from "@/components/home/CtaBanner";
 import { NewsletterBanner } from "@/components/home/NewsletterBanner";
 import { ProductGrid } from "@/components/products/ProductGrid";
 import { getProducts } from "@/lib/medusa";
+import { canonical } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  alternates: canonical("/best-sellers"),
   title: "Best Sellers",
   description:
     "The EYRA pieces customers reach for most, in certified 925 sterling silver.",

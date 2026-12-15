@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { LegalDocument, TextLink, type Highlight, type LegalSection } from "@/components/layout/LegalDocument";
 import { storeConfig } from "@/config/storeConfig";
+import { canonical } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  alternates: canonical("/review-policy"),
   title: "Review Policy",
   description: "Who can review EYRA jewellery, how reviews are checked, when a review is not published, and how ratings are worked out.",
 };

@@ -7,6 +7,7 @@ import { CtaBanner } from "@/components/home/CtaBanner";
 import { NewsletterBanner } from "@/components/home/NewsletterBanner";
 import { getProducts, getProductByHandle, getSimilarProducts } from "@/lib/medusa";
 import { storeConfig } from "@/config/storeConfig";
+import { canonical } from "@/lib/seo";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { getProductReviews } from "@/lib/reviews";
 
@@ -31,6 +32,7 @@ export async function generateMetadata({
   return {
     title: product.name,
     description: product.description,
+    alternates: canonical(`/products/${encodeURIComponent(product.id)}`),
   };
 }
 

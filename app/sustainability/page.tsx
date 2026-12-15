@@ -6,8 +6,10 @@ import { SectionIntro } from "@/components/layout/SectionIntro";
 import { CtaBanner } from "@/components/home/CtaBanner";
 import { NewsletterBanner } from "@/components/home/NewsletterBanner";
 import { FadeIn } from "@/components/ui/FadeIn";
+import { canonical } from "@/lib/seo";
 
 export const metadata: Metadata = {
+  alternates: canonical("/sustainability"),
   title: "Sustainability",
   description:
     "What EYRA does to reduce the footprint of its silver jewellery, and what we have not solved yet.",
