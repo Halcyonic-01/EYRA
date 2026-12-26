@@ -8,6 +8,7 @@ export interface SearchSuggestion {
   id: string;
   name: string;
   price: number;
+  originalPrice: number;
   hasPriceRange: boolean;
   image: string | null;
 }
@@ -43,6 +44,7 @@ export async function GET(req: NextRequest) {
       id: p.id,
       name: p.name,
       price: p.price,
+      originalPrice: p.originalPrice,
       hasPriceRange: Boolean(p.hasPriceRange),
       image: p.images[0] ?? null,
     })),

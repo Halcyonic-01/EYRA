@@ -98,5 +98,5 @@ export const AUTOMATIC_BENEFITS: readonly { title: string; terms: string }[] = [
 
 /** Rupees, Indian grouping. */
 export function rupees(amount: number): string {
-  return `₹${Math.round(amount).toLocaleString("en-IN")}`;
+  return `₹${amount.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 }

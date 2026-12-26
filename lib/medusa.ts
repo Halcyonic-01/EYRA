@@ -12,7 +12,7 @@
 import { rankSimilar } from "@/lib/similar-products";
 import { limitRingSizes } from "@/lib/sizing";
 import type { Audience, Product, ProductChoice, ProductVariant } from "@/components/products/types";
-import { originalFor } from "@/lib/discount";
+import { sellingPrice, requiresSale, type MedusaCalculatedPrice } from "@/lib/selling-price";
 import { canonicalProductType } from "@/lib/product-type";
 import { orderSizes } from "@/lib/variant-selection";
 import type { DetailProduct } from "@/lib/products";
@@ -64,12 +64,6 @@ interface MedusaProductOption {
   id: string;
   title: string;
   values: MedusaOptionValue[];
-}
-
-interface MedusaCalculatedPrice {
-  calculated_amount: number;
-  original_amount: number;
-  currency_code: string;
 }
 
 interface MedusaVariantOption {
@@ -140,7 +134,9 @@ async function medusaFetch<T>(
       },
       // ISR: revalidate every 60s, or on-demand via /api/revalidate when the
       // caller tags the request (see getProducts/getProductByHandle).
-      next: { revalidate: 60, ...(init?.next ?? {}) },
+      ...(init?.cache === "no-store" || (path.startsWith("/store/products") && requiresSale())
+        ? { cache: "no-store", next: undefined }
+        : { next: { revalidate: 60, ...init?.next } }),
     });
 
     if (!res.ok) {
@@ -174,7 +170,7 @@ async function getRegionId(): Promise<string | undefined> {
   );
   if (!data) return undefined;
 
-  const region = data.regions.find((r) => r.currency_code === CURRENCY_CODE) ?? data.regions[0];
+  const region = data.regions.find((r) => r.currency_code === CURRENCY_CODE);
   if (region) cachedRegionId = region.id;
   return cachedRegionId ?? undefined;
 }
@@ -204,35 +200,12 @@ function normalizeType(p: MedusaProduct): "ring" | "pendant" | "bracelet" | "ank
   return "ring";
 }
 
-/**
- * Extract the cheapest variant's calculated price pair and its Medusa variant ID.
- * Falls back to zeroes if no pricing context was provided (no region/currency param).
- */
-function extractPrice(variants: MedusaVariant[], key: string): {
-  price: number;
-  originalPrice: number;
-  cheapestVariantId: string | undefined;
-} {
-  if (variants.length === 0) return { price: 0, originalPrice: 0, cheapestVariantId: undefined };
-
-  const cheapest = variants.reduce((min, v) => {
-    const minAmt = min.calculated_price?.calculated_amount ?? Infinity;
-    const vAmt = v.calculated_price?.calculated_amount ?? Infinity;
-    return vAmt < minAmt ? v : min;
-  });
-
-  if (!cheapest.calculated_price) {
-    return { price: 0, originalPrice: 0, cheapestVariantId: cheapest.id };
-  }
-
-  const price = Math.round(cheapest.calculated_price.calculated_amount);
-  const originalRaw = cheapest.calculated_price.original_amount;
-  const originalPrice =
-    originalRaw > cheapest.calculated_price.calculated_amount
-      ? Math.round(originalRaw)
-      : originalFor(price, key); // no compare-at price set: this product's own 35-50% discount
-
-  return { price, originalPrice, cheapestVariantId: cheapest.id };
+/** Use the same eligible variants for listings, detail, SEO, exchanges and the feed. */
+function shopProduct(product: MedusaProduct): MedusaProduct | null {
+  if (isHiddenFromShop(product)) return null;
+  const required = requiresSale(product.metadata);
+  const variants = product.variants.filter((v) => sellingPrice(v.calculated_price, required));
+  return variants.length ? { ...product, variants } : null;
 }
 
 /** Build an ordered image URL array. Thumbnail goes first if present. */
@@ -277,7 +250,11 @@ function audiencesOf(p: MedusaProduct): Audience[] {
  * product URLs are human-readable (/products/eyra-signature-silver-ring).
  */
 function toProduct(p: MedusaProduct): Product {
-  const { price, originalPrice, cheapestVariantId } = extractPrice(p.variants, p.handle);
+  const priced = p.variants.map((v) => ({
+    id: v.id, ...sellingPrice(v.calculated_price, requiresSale(p.metadata))!,
+  }));
+  const cheapest = priced.reduce((a, b) => b.price < a.price ? b : a);
+  const { price, originalPrice, id: cheapestVariantId } = cheapest;
   const inStock = p.variants.reduce((s, v) => s + variantStock(v), 0);
   const prices = new Set(
     p.variants
@@ -352,15 +329,14 @@ function toDetailProduct(p: MedusaProduct): DetailProduct {
   if (sizeOption) {
     for (const variant of p.variants) {
       const sizeOpt = variant.options.find((o) => o.option_id === sizeOption.id);
-      if (sizeOpt) sizeVariantMap[sizeOpt.value] = variant.id;
+      if (sizeOpt && sizes.includes(sizeOpt.value)) sizeVariantMap[sizeOpt.value] = variant.id;
     }
   }
 
   // Every variant with its own price, so the page and the cart show what Medusa charges.
   const optionTitleById = new Map(p.options.map((o) => [o.id, o.title]));
   const variants: ProductVariant[] = p.variants.map((v) => {
-    const amount = v.calculated_price?.calculated_amount ?? 0;
-    const original = v.calculated_price?.original_amount ?? 0;
+    const pair = sellingPrice(v.calculated_price, requiresSale(p.metadata))!;
     const options: Record<string, string> = {};
     for (const o of v.options) {
       const title = optionTitleById.get(o.option_id);
@@ -369,8 +345,8 @@ function toDetailProduct(p: MedusaProduct): DetailProduct {
     return {
       id: v.id,
       title: v.title,
-      price: Math.round(amount),
-      originalPrice: original > amount ? Math.round(original) : originalFor(Math.round(amount), p.handle),
+      ...pair,
+      hasSalePrice: v.calculated_price?.calculated_price?.price_list_type === "sale",
       inStock: variantStock(v),
       options,
     };
@@ -395,7 +371,7 @@ function toDetailProduct(p: MedusaProduct): DetailProduct {
     rating,
     reviewCount,
     sizeVariantMap,
-    variants,
+    variants: variants.filter((v) => !sizeOption || sizes.includes(v.options[sizeOption.title])),
     choices,
     sizeOptionTitle: sizeOption?.title,
   };
@@ -425,34 +401,49 @@ function isHiddenFromShop(product: { metadata?: Record<string, unknown> | null }
   return flag === true || flag === "true";
 }
 
-/**
- * Fetch all published products from the Medusa store.
- *
- * Falls back to static mock data in development when the backend is unreachable,
- * so the UI works before Medusa is wired up.
- */
-export async function getProducts(): Promise<Product[]> {
+const DETAIL_FIELDS = [
+  "id", "title", "handle", "description", "thumbnail", "metadata",
+  "*images", "*type", "*tags", "*categories", "*options", "*options.values",
+  "*variants", "+variants.inventory_quantity", "*variants.options", "*variants.calculated_price",
+].join(",");
+
+async function catalogue(fields: string, fresh = false): Promise<MedusaProduct[] | null> {
   const regionId = await getRegionId();
+  if (!regionId) return null;
+  const products: MedusaProduct[] = [];
+  const limit = 100;
+  let offset = 0;
+  do {
+    const data = await medusaFetch<MedusaListResponse>(
+      "/store/products", { limit: String(limit), offset: String(offset), region_id: regionId, fields },
+      fresh ? { cache: "no-store" } : { next: { tags: ["products"] } }
+    );
+    if (!data || (!data.products.length && offset < data.count)) return null;
+    for (const raw of data.products) {
+      const product = shopProduct(raw);
+      if (product) products.push(product);
+    }
+    offset += data.products.length;
+    if (offset >= data.count || !data.products.length) break;
+  } while (true);
+  return products;
+}
 
-  const data = await medusaFetch<MedusaListResponse>(
-    "/store/products",
-    {
-      limit: "100",
-      ...(regionId ? { region_id: regionId } : {}),
-      fields: [
-        "id", "title", "handle", "description", "thumbnail", "metadata",
-        "*images", "*type", "*tags", "*categories", "*collection", "*variants", "+variants.inventory_quantity", "*variants.calculated_price",
-      ].join(","),
-    },
-    { next: { tags: ["products"] } }
-  );
+/** Only the development storefront can use mock products when Medusa is unavailable. */
+export async function getProducts(): Promise<Product[]> {
+  const products = await catalogue([
+    "id", "title", "handle", "description", "thumbnail", "metadata",
+    "*images", "*type", "*tags", "*categories", "*collection", "*variants",
+    "+variants.inventory_quantity", "*variants.calculated_price",
+  ].join(","));
+  if (!products) return process.env.NODE_ENV !== "production" && !requiresSale() ? mockProducts() : [];
+  return products.map(toProduct);
+}
 
-  if (!data) {
-    if (process.env.NODE_ENV !== "production") return mockProducts();
-    return [];
-  }
-
-  return data.products.filter((product) => !isHiddenFromShop(product)).map(toProduct);
+/** Fresh, paginated catalogue. The feed must distinguish an outage from an empty shop. */
+export async function getProductsWithVariants(): Promise<DetailProduct[] | null> {
+  const products = await catalogue(DETAIL_FIELDS, true);
+  return products ? products.map(toDetailProduct).filter((p) => p.variants?.length) : null;
 }
 
 /**
@@ -462,14 +453,9 @@ export async function getProducts(): Promise<Product[]> {
  * Tags are expanded so quality spec badges appear correctly.
  */
 export async function getProductByHandle(handle: string): Promise<DetailProduct | null> {
-  const expandFields = [
-    "id", "title", "handle", "description", "thumbnail", "metadata",
-    "*images", "*type", "*tags", "*categories",
-    "*options", "*options.values",
-    "*variants", "+variants.inventory_quantity", "*variants.options", "*variants.calculated_price",
-  ].join(",");
-
+  const expandFields = DETAIL_FIELDS;
   const regionId = await getRegionId();
+  if (!regionId && requiresSale()) return null;
 
   // Primary: query by handle
   const byHandle = await medusaFetch<MedusaListResponse>(
@@ -483,7 +469,8 @@ export async function getProductByHandle(handle: string): Promise<DetailProduct 
   );
 
   if (byHandle?.products[0]) {
-    return isHiddenFromShop(byHandle.products[0]) ? null : toDetailProduct(byHandle.products[0]);
+    const product = shopProduct(byHandle.products[0]);
+    return product ? toDetailProduct(product) : null;
   }
 
   // Secondary: handle might actually be a Medusa product ID (prod_01...)
@@ -496,10 +483,13 @@ export async function getProductByHandle(handle: string): Promise<DetailProduct 
     { next: { tags: ["products"] } }
   );
 
-  if (byId?.product) return isHiddenFromShop(byId.product) ? null : toDetailProduct(byId.product);
+  if (byId?.product) {
+    const product = shopProduct(byId.product);
+    return product ? toDetailProduct(product) : null;
+  }
 
   // Development fallback
-  if (process.env.NODE_ENV !== "production") return mockDetailProduct(handle);
+  if (process.env.NODE_ENV !== "production" && !requiresSale()) return mockDetailProduct(handle);
 
   return null;
 }
@@ -542,21 +532,9 @@ export interface ExchangeOption {
  * the price from Medusa, when the exchange is asked for.
  */
 export async function getExchangeOptions(): Promise<ExchangeOption[]> {
-  const regionId = await getRegionId();
-  const data = await medusaFetch<MedusaListResponse>(
-    "/store/products",
-    {
-      limit: "100",
-      ...(regionId ? { region_id: regionId } : {}),
-      fields: ["id", "title", "handle", "metadata", "*options", "*variants", "+variants.inventory_quantity", "*variants.options", "*variants.calculated_price"].join(","),
-    },
-    { next: { tags: ["products"] } }
-  );
-  if (!data) return [];
-
+  const products = await catalogue("id,title,handle,metadata,*options,*variants,+variants.inventory_quantity,*variants.options,*variants.calculated_price", true);
   const options: ExchangeOption[] = [];
-  for (const product of data.products) {
-    if (isHiddenFromShop(product)) continue;
+  for (const product of products ?? []) {
     for (const variant of product.variants) {
       const price = variant.calculated_price?.calculated_amount;
       if (typeof price !== "number" || price <= 0 || variantStock(variant) < 1) continue;
@@ -566,7 +544,7 @@ export async function getExchangeOptions(): Promise<ExchangeOption[]> {
       options.push({
         variantId: variant.id,
         label: [product.title, ...chosen].join(" · "),
-        price: Math.round(price),
+        price,
         productId: product.handle,
       });
     }

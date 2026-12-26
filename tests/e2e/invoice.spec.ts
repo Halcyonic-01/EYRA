@@ -340,6 +340,22 @@ test.describe("invoice PDF", () => {
     return { text: parsed.text, pages: parsed.total };
   }
 
+  test("the order snapshot prints MRP without changing GST, coupon or totals", async () => {
+    const order = codOrder();
+    const historical = taxInvoice(order);
+    const saleOrder = { ...order, items: [{ ...order.items[0], compare_at_unit_price: 5999 }] };
+    expect(taxInvoice(saleOrder)).toEqual(historical);
+    const view = taxInvoice({ ...saleOrder, metadata: { ...order.metadata, eyra_pricing_version: 1 } });
+    expect(view.lines[0]).toEqual({ ...historical.lines[0], mrp: 5999 });
+    expect(view.rows).toEqual(historical.rows);
+    expect(view.invoiceNumber).toBe(historical.invoiceNumber);
+    const pdf = await text((await renderInvoicePdf(view)).bytes);
+    expect(pdf.text).toContain("MRP");
+    expect(pdf.text).toContain("5,999");
+    expect(pdf.text).toContain("3,800");
+    expect((await text((await renderInvoicePdf(historical)).bytes)).text).not.toContain("MRP");
+  });
+
   test("the tote bag line says complimentary and does not print its Default variant name", () => {
     const view = taxInvoice(
       codOrder({

@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductPrice } from "@/components/products/ProductPrice";
 import Image from "next/image";
 import Link from "next/link";
 import { useRef, useState, type MouseEvent, type TouchEvent } from "react";
@@ -14,6 +15,9 @@ import { productOfferFor, rupees } from "@/config/offers";
 const SWIPE_MIN_PX = 40;
 
 export function ProductCard({ product, imageLoading = "lazy" }: { product: Product; imageLoading?: CardImageLoading }) {
+  const href = product.variants && !product.hasPriceRange && product.variantId
+    ? `/products/${product.id}?variant=${encodeURIComponent(product.variantId)}`
+    : `/products/${product.id}`;
   const router = useRouter();
   const pathname = usePathname();
   const openBag = useCartDrawer((s) => s.open);
@@ -85,7 +89,7 @@ export function ProductCard({ product, imageLoading = "lazy" }: { product: Produ
           </svg>
         </button>
         <Link
-          href={`/products/${product.id}`}
+          href={href}
           aria-label="View product"
           className="absolute top-0 right-0 w-[42px] h-[42px] rounded-full bg-white border border-[#B4B4B4] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10"
         >
@@ -105,7 +109,7 @@ export function ProductCard({ product, imageLoading = "lazy" }: { product: Produ
         </Link>
 
         <Link
-          href={`/products/${product.id}`}
+          href={href}
           onClick={handleImageLinkClick}
           className="relative w-[85%] h-[85%]"
         >
@@ -176,18 +180,11 @@ export function ProductCard({ product, imageLoading = "lazy" }: { product: Produ
       {/* Product info */}
       <div className="flex flex-col items-center gap-1 w-full">
         <h3 className="font-sans font-normal text-[14px] leading-[20px] text-center text-black w-full line-clamp-2">
-          <Link href={`/products/${product.id}`} className="hover:underline underline-offset-2">
+          <Link href={href} className="hover:underline underline-offset-2">
             {product.name}
           </Link>
         </h3>
-        <div className="flex items-center gap-[10px] mt-0.5">
-          <span className="font-sans font-medium text-[15px] leading-[22px] text-black">
-            {product.hasPriceRange ? "From " : ""}₹{product.price.toLocaleString("en-IN")}
-          </span>
-          <span className="font-sans font-normal text-[13px] leading-[20px] text-[#6F6F6F] line-through">
-            ₹{product.originalPrice.toLocaleString("en-IN")}
-          </span>
-        </div>
+        <ProductPrice {...product} className="items-center text-center mt-0.5" />
         {productOffer && (
           // Flows as one horizontal line and only breaks between the two parts, so it takes less height.
           <p className="flex flex-wrap items-baseline justify-center gap-x-1 font-sans font-normal text-[12px] leading-[16px] text-[#3D3D3D] text-center">
@@ -210,7 +207,7 @@ export function ProductCard({ product, imageLoading = "lazy" }: { product: Produ
               // pair, with or without a chain) and this card has no picker.
               // Sending them to the product page beats silently adding
               // whichever variant Medusa happens to list first.
-              router.push(`/products/${product.id}`);
+              router.push(href);
               return;
             }
             if (!inCart) addToCart(product, null, product.variantId);

@@ -24,6 +24,10 @@ export function productUrl(handle: string): string {
 }
 
 /** Available when Medusa does not track it, allows backorders, or has stock (see variantStock in lib/medusa.ts). */
+export function variantUrl(handle: string, variantId: string): string {
+  return `${productUrl(handle)}?variant=${encodeURIComponent(variantId)}`;
+}
+
 export function isAvailable(inStock: number): boolean {
   return inStock > 0;
 }
@@ -185,14 +189,14 @@ export function productSchema(product: ProductSchemaInput, reviews: ReviewSummar
         name: `${product.name}, size ${v.options[sizeTitle!]}`,
         size: v.options[sizeTitle!],
         image: absoluteUrl(product.images[0]),
-        offers: offer(url, v.price, v.inStock, v.id),
+        offers: offer(variantUrl(product.id, v.id), v.price, v.inStock, v.id),
       })),
     };
   }
 
   const offers =
     priced.length > 0
-      ? priced.map((v) => ({ ...offer(url, v.price, v.inStock, v.id), ...(priced.length > 1 ? { name: v.title } : {}) }))
+      ? priced.map((v) => ({ ...offer(variantUrl(product.id, v.id), v.price, v.inStock, v.id), ...(priced.length > 1 ? { name: v.title } : {}) }))
       : [offer(url, product.price, product.inStock, product.variantId)];
 
   return {

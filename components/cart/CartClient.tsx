@@ -1,6 +1,6 @@
 "use client";
 
-import { percentOff } from "@/lib/discount";
+import { ProductPrice } from "@/components/products/ProductPrice";
 import Image from "next/image";
 import Link from "next/link";
 import { lineKey, useCartStore, useWishlistStore } from "@/store/useStore";
@@ -112,7 +112,6 @@ export function CartClient() {
           <div className="flex flex-col gap-3 sm:gap-4">
             {items.map((item) => {
               const key = lineKey(item);
-              const discountPct = percentOff(item.unitPrice, item.originalUnitPrice);
 
               return (
                 // Below sm: the image+info+qty-stepper+remove row's
@@ -148,22 +147,8 @@ export function CartClient() {
                         <p className="font-sans font-normal text-[12px] sm:text-[13px] text-[#6F6F6F]">{item.variantLabel}</p>
                       )}
 
-                      {/* Price row */}
-                      <div className="flex items-center gap-x-2 gap-y-0 flex-wrap mt-0.5">
-                        <span className="font-sans font-semibold text-[15px] sm:text-[18px] leading-[22px] sm:leading-[27px] text-black">
-                          ₹{item.unitPrice.toLocaleString("en-IN")}
-                        </span>
-                        {discountPct > 0 && (
-                          <span className="font-sans font-normal text-[13px] sm:text-[15px] text-[#6F6F6F] line-through">
-                            ₹{item.originalUnitPrice.toLocaleString("en-IN")}
-                          </span>
-                        )}
-                        {discountPct > 0 && (
-                          <span className="font-sans font-normal text-[11px] sm:text-[13px] text-black">
-                            {discountPct}% OFF
-                          </span>
-                        )}
-                      </div>
+                      <ProductPrice price={item.unitPrice} originalPrice={item.originalUnitPrice}
+                        priceClass="text-[15px] sm:text-[18px]" />
                     </div>
                   </div>
 
@@ -293,7 +278,7 @@ export function CartClient() {
             </span>
           </div>
           <p className="font-sans text-[12px] text-[#6F6F6F] -mt-2 text-right">
-            Inclusive of all taxes
+            Incl. of all taxes
           </p>
 
           <Link

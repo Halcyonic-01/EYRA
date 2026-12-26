@@ -82,7 +82,7 @@ test.describe("anklets: single and pair", () => {
 
     await page.getByRole("radio", { name: /Pair/ }).click();
     await expect(page.getByText(money(11400)).first()).toBeVisible(); // 3 pairs
-    await expect(page.getByText("3 pairs · 6 anklets · You save ₹600")).toBeVisible();
+    await expect(page.getByText("3 pairs · 6 anklets")).toBeVisible();
     await page.getByRole("button", { name: "Decrease quantity" }).click();
     await expect(page.getByText(money(7600)).first()).toBeVisible(); // 2 pairs
 

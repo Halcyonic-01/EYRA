@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductPrice } from "@/components/products/ProductPrice";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -8,7 +9,6 @@ import { Gift, Lock, Minus, Plus, Tag, X, Check, ShoppingBag } from "lucide-reac
 import type { Product } from "@/components/products/types";
 import { TOTE_MIN_SUBTOTAL, qualifiesForTote, rupees, toteShortfall } from "@/config/offers";
 import { useCartTotals } from "@/lib/cart-totals";
-import { percentOff } from "@/lib/discount";
 import { drawerAllowedOn, useCartDrawer } from "@/store/useCartDrawer";
 import { lineKey, useCartStore, type CartItem } from "@/store/useStore";
 
@@ -122,7 +122,6 @@ export function CartDrawer() {
               </div>
               <p className="mt-1 font-sans text-[12px] leading-[18px] text-[#626262]">
                 Taxes included. <span className="font-medium text-[#2F7A4A]">Free delivery</span> on prepaid orders.
-                {totals.saved > 0 && <> You save {rupees(totals.saved)}.</>}
               </p>
               <Link
                 href="/checkout"
@@ -208,7 +207,6 @@ function DrawerLine({ item }: { item: CartItem }) {
   const updateQuantity = useCartStore((s) => s.updateQuantity);
   const removeFromCart = useCartStore((s) => s.removeFromCart);
   const key = lineKey(item);
-  const pct = percentOff(item.unitPrice, item.originalUnitPrice);
   const detail = [item.size !== null && item.size !== undefined ? `Size ${item.size}` : null, item.variantLabel]
     .filter(Boolean)
     .join(" · ");
@@ -252,15 +250,8 @@ function DrawerLine({ item }: { item: CartItem }) {
         </div>
       </div>
       <div className="flex flex-col items-end justify-between text-right">
-        <div className="font-sans tabular-nums">
-          <p className="text-[14px] font-medium text-black">{rupees(item.unitPrice * item.quantity)}</p>
-          {pct > 0 && (
-            <>
-              <p className="text-[12px] text-[#A2A2A2] line-through">{rupees(item.originalUnitPrice * item.quantity)}</p>
-              <p className="text-[11.5px] font-medium text-[#2F7A4A]">{pct}% off</p>
-            </>
-          )}
-        </div>
+        <ProductPrice price={item.unitPrice * item.quantity} originalPrice={item.originalUnitPrice * item.quantity}
+          className="items-end" priceClass="text-[14px]" />
         <button
           type="button"
           onClick={() => removeFromCart(key)}
@@ -307,10 +298,7 @@ function Suggestions({ inBag }: { inBag: string[] }) {
               </Link>
               <Link href={`/products/${product.id}`} className="min-w-0 flex-1 font-sans text-[12px] leading-[16px] text-black">
                 <span className="line-clamp-2">{product.name}</span>
-                <span className="block text-[#626262] tabular-nums">
-                  {product.hasPriceRange ? "From " : ""}
-                  {rupees(product.price)}
-                </span>
+                <ProductPrice {...product} priceClass="text-[13px]" />
               </Link>
               {direct ? (
                 <button

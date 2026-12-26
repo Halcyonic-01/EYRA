@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { WishlistClient } from "@/components/wishlist/WishlistClient";
 import { CtaBanner } from "@/components/home/CtaBanner";
 import { NewsletterBanner } from "@/components/home/NewsletterBanner";
+import { getProductsWithVariants } from "@/lib/medusa";
 import { PRIVATE_ROBOTS } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -10,10 +11,11 @@ export const metadata: Metadata = {
   description: "Your saved items. Jewellery you love.",
 };
 
-export default function WishlistPage() {
+export default async function WishlistPage() {
+  const catalogue = await getProductsWithVariants();
   return (
     <>
-      <WishlistClient />
+      <WishlistClient catalogue={catalogue ?? []} />
       <CtaBanner />
       <NewsletterBanner />
     </>

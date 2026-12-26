@@ -32,6 +32,7 @@ export function isLaunchExempt(pathname: string): boolean {
     pathname === LAUNCH_PATH ||
     pathname.startsWith(`${LAUNCH_PATH}/`) ||
     pathname === "/robots.txt" ||
-    pathname === "/sitemap.xml"
+    pathname === "/sitemap.xml" ||
+    pathname === "/feeds/google.xml"
   );
 }

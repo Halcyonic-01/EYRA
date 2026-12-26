@@ -38,6 +38,7 @@ export interface SummaryLine {
   variant_title: string | null;
   quantity: number;
   unit_price: number;
+  compare_at_unit_price?: number | null;
   subtotal: number;
   thumbnail: string | null;
   /** True for the free tote bag: not for the customer to change or remove. */
@@ -87,15 +88,19 @@ export interface CartTotals {
   tote: { qualifies: boolean; inCart: boolean };
 }
 
+export function linePrices(line: SummaryLine) {
+  return { unitPrice: line.unit_price, originalUnitPrice: line.compare_at_unit_price ?? line.unit_price };
+}
+
 export function totalsFromSummary(summary: CartSummary): CartTotals {
   const t = summary.totals;
   return {
-    subtotal: Math.round(t.items_subtotal),
-    taxTotal: Math.round(t.tax_total),
-    shippingTotal: Math.round(t.shipping_total),
-    discountTotal: Math.round(t.discount_total),
-    walletCredit: Math.round(t.wallet_credit),
-    total: Math.round(t.total),
+    subtotal: Math.round(t.items_subtotal * 100) / 100,
+    taxTotal: Math.round(t.tax_total * 100) / 100,
+    shippingTotal: Math.round(t.shipping_total * 100) / 100,
+    discountTotal: Math.round(t.discount_total * 100) / 100,
+    walletCredit: Math.round(t.wallet_credit * 100) / 100,
+    total: Math.round(t.total * 100) / 100,
     promoCodes: summary.promo_codes,
     paymentMode: summary.payment_mode,
     tote: { qualifies: summary.tote.qualifies, inCart: summary.tote.in_cart },

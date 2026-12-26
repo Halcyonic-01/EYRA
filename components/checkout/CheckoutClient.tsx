@@ -1,5 +1,7 @@
 "use client";
 
+import { linePrices, totalsFromSummary } from "@/lib/medusa-cart";
+import { ProductPrice } from "@/components/products/ProductPrice";
 import { useState, useEffect, useMemo, useRef } from "react";
 import Script from "next/script";
 import Image from "next/image";
@@ -216,9 +218,8 @@ function OrderSidebar({ items, totals }: { items: CartItem[]; totals: DisplayTot
               {item.variantLabel && <p className="font-sans font-normal text-[11px] text-[#6F6F6F]">{item.variantLabel}</p>}
               <p className="font-sans font-normal text-[11px] text-[#626262]">Qty: {item.quantity}</p>
             </div>
-            <span className="font-sans font-medium text-[13px] text-black flex-shrink-0">
-              ₹{(item.unitPrice * item.quantity).toLocaleString("en-IN")}
-            </span>
+            <ProductPrice price={item.unitPrice * item.quantity} originalPrice={item.originalUnitPrice * item.quantity}
+              className="items-end shrink-0" priceClass="text-[13px]" />
           </div>
         ))}
       </div>
@@ -482,16 +483,8 @@ function ReviewStep({
                   <span className="font-sans text-[12px] text-[#6F6F6F]">Qty: {item.quantity}</span>
                 </div>
               </div>
-              <div className="flex flex-col items-end flex-shrink-0">
-                <span className="font-sans font-medium text-[15px] text-black">
-                  ₹{(item.unitPrice * item.quantity).toLocaleString("en-IN")}
-                </span>
-                {item.originalUnitPrice > item.unitPrice && (
-                  <span className="font-sans text-[12px] text-[#6F6F6F] line-through">
-                    ₹{(item.originalUnitPrice * item.quantity).toLocaleString("en-IN")}
-                  </span>
-                )}
-              </div>
+              <ProductPrice price={item.unitPrice * item.quantity} originalPrice={item.originalUnitPrice * item.quantity}
+                className="items-end shrink-0" />
             </div>
           ))}
           {totals.toteInCart && <ToteLine className="px-5 py-4" />}
@@ -907,14 +900,14 @@ export function CheckoutClient() {
 
   const displayTotals = useMemo<DisplayTotals>(() => {
     if (pricing) {
-      const t = pricing.totals;
+      const t = totalsFromSummary(pricing);
       return {
-        subtotal: Math.round(t.items_subtotal),
-        tax: Math.round(t.tax_total),
-        delivery: Math.round(t.shipping_total),
-        discount: Math.round(t.discount_total),
-        walletCredit: Math.round(t.wallet_credit),
-        total: Math.round(t.total),
+        subtotal: t.subtotal,
+        tax: t.taxTotal,
+        delivery: t.shippingTotal,
+        discount: t.discountTotal,
+        walletCredit: t.walletCredit,
+        total: t.total,
         isEstimate: false,
         toteInCart: pricing.tote.in_cart,
         mode: pricing.payment_mode ?? "prepaid",
@@ -946,10 +939,11 @@ export function CheckoutClient() {
   // line had when it was added, which is stale once a sale ends.
   const displayItems = useMemo(() => {
     if (!pricing) return items;
-    const charged = new Map(pricing.items.filter((line) => line.variant_id).map((line) => [line.variant_id, line.unit_price]));
-    return items.map((item) =>
-      item.variantId && charged.has(item.variantId) ? { ...item, unitPrice: charged.get(item.variantId) as number } : item
-    );
+    const charged = new Map(pricing.items.map((line) => [line.variant_id, line]));
+    return items.map((item) => {
+      const line = charged.get(item.variantId ?? null);
+      return line ? { ...item, ...linePrices(line) } : item;
+    });
   }, [pricing, items]);
 
   /* Step machine */

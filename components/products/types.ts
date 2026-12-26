@@ -13,6 +13,8 @@ export interface ProductVariant {
   title: string;
   price: number;
   originalPrice: number;
+  /** Distinguishes an explicit equal-price Sale from a legacy base-only price. */
+  hasSalePrice?: boolean;
   inStock: number;
   /** Option title → chosen value, for example { Size: "12" } or { Pack: "Pair" }. */
   options: Record<string, string>;

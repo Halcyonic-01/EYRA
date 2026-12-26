@@ -149,7 +149,7 @@ export function InvoiceBody({ view }: { view: InvoiceView }) {
             Qty
           </th>
           <th className="text-right font-sans font-medium text-[11px] uppercase tracking-wide text-[#6F6F6F] pb-3">
-            Unit Price
+            {view.lines.some((line) => line.mrp) ? "Selling Price" : "Unit Price"}
             <span className="block normal-case tracking-normal text-[10px] font-normal">incl. all taxes</span>
           </th>
           {view.hasDiscount && (
@@ -173,6 +173,7 @@ export function InvoiceBody({ view }: { view: InvoiceView }) {
             <td className="py-3 font-sans text-[14px] text-black text-right">{line.quantity}</td>
             <td className="py-3 font-sans text-[14px] text-black text-right">
               {formatAmount(line.unitPrice)}
+              {line.mrp && <span className="block text-[11px] text-[#6F6F6F]">MRP {formatAmount(line.mrp)}</span>}
             </td>
             {view.hasDiscount && (
               <td className="py-3 font-sans text-[14px] text-[#626262] text-right">

@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductPrice } from "@/components/products/ProductPrice";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -125,9 +126,7 @@ export function HeaderSearch({ onClose }: { onClose: () => void }) {
                         </span>
                         <span className="flex min-w-0 flex-col">
                           <span className="truncate font-sans text-[14px] font-medium text-black">{product.name}</span>
-                          <span className="font-sans text-[13px] text-[#626262]">
-                            {product.hasPriceRange ? "From " : ""}₹{product.price.toLocaleString("en-IN")}
-                          </span>
+                          <ProductPrice {...product} priceClass="text-[13px]" />
                         </span>
                       </Link>
                     </li>

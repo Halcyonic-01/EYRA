@@ -40,16 +40,19 @@ export async function generateMetadata({
 
 export default async function ProductDetailPage({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ variant?: string }>;
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const { variant } = await searchParams;
   const [product, similar, reviews] = await Promise.all([
     getProductByHandle(id),
     getSimilarProducts(id, 8),
     getProductReviews(id),
   ]);
-  if (!product) notFound();
+  if (!product || (variant && !product.variants?.some((v) => v.id === variant))) notFound();
   // Ratings come only from approved customer reviews; with none, no rating is shown or claimed.
   const reviewSummary = reviews ? { average: reviews.summary.average, count: reviews.summary.count } : null;
 
@@ -57,7 +60,9 @@ export default async function ProductDetailPage({
     <>
       <JsonLd data={[productSchema(product, reviewSummary), productBreadcrumbs(product)]} />
       <ProductDetailClient
+        key={variant}
         product={product}
+        initialVariantId={typeof variant === "string" ? variant : undefined}
         reviewSummary={reviewSummary}
         policy={{
           returnDays: storeConfig.policy.returnDays,

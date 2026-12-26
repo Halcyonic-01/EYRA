@@ -1,7 +1,7 @@
 "use client";
 
+import { ProductPrice } from "@/components/products/ProductPrice";
 import { Stars } from "@/components/reviews/Stars";
-import { percentOff as discountPercent } from "@/lib/discount";
 import { memo, useEffect, useMemo, useState, useRef } from "react";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -19,7 +19,6 @@ import { track } from "@/lib/analytics/client";
 
 /** The anklet option: one anklet, or a pair of the same design (see the backend's anklet-pair sync). */
 const PACK = "Pack";
-const SINGLE = "Single";
 const PAIR = "Pair";
 
 /**
@@ -218,9 +217,11 @@ export function ProductDetailClient({
   product,
   policy,
   reviewSummary = null,
+  initialVariantId,
 }: {
   product: DetailProduct;
   policy: ProductPolicy;
+  initialVariantId?: string;
   /** From approved customer reviews only. */
   reviewSummary?: { average: number; count: number } | null;
 }) {
@@ -229,8 +230,10 @@ export function ProductDetailClient({
   const openBag = useCartDrawer((s) => s.open);
   const [activeImage, setActiveImage] = useState(0);
   // A size as written in Medusa ("7", "7.5", "S"). A product with only one size has it picked already.
+  const initialVariant = product.variants?.find((v) => v.id === initialVariantId);
   const [pickedSize, setSelectedSize] = useState<string | null>(() =>
-    product.sizes.length === 1 ? product.sizes[0] : null
+    initialVariant && product.sizeOptionTitle ? initialVariant.options[product.sizeOptionTitle] :
+      product.sizes.length === 1 ? product.sizes[0] : null
   );
   const [sizeRequiredError, setSizeRequiredError] = useState(false);
   const [sizeChartOpen, setSizeChartOpen] = useState(false);
@@ -300,7 +303,10 @@ export function ProductDetailClient({
   // page opens on the cheapest option; Medusa's own variant prices decide the rest.
   const variants = useMemo(() => product.variants ?? [], [product.variants]);
   const choices = useMemo(() => product.choices ?? [], [product.choices]);
-  const [selection, setSelection] = useState<Selection>(() => defaultSelection(variants, choices));
+  const [selection, setSelection] = useState<Selection>(() => {
+    if (!initialVariant) return defaultSelection(variants, choices);
+    return Object.fromEntries(choices.map(({ title }) => [title, initialVariant.options[title]]));
+  });
 
   // Any product with a Size option (a ring, or a sized bracelet) needs one picked.
   const hasSizes = product.sizes.length > 0;
@@ -333,11 +339,8 @@ export function ProductDetailClient({
   // price is shown for the whole quantity; other products show one piece.
   const ankletPacks = product.type === "anklet" && choices.some((choice) => choice.title === PACK);
   const isPairPack = ankletPacks && selection[PACK] === PAIR;
-  const singleUnit = variants.find((v) => v.options[PACK] === SINGLE)?.price ?? null;
   const shownPrice = ankletPacks ? unitPrice * sellQuantity : unitPrice;
   const shownOriginal = ankletPacks ? unitOriginal * sellQuantity : unitOriginal;
-  const percentOff = discountPercent(shownPrice, shownOriginal);
-  const pairSavingTotal = isPairPack && singleUnit !== null ? Math.max(0, singleUnit * 2 - unitPrice) * sellQuantity : 0;
   const inCart = isInCart(cartItems, variantId) ||
     (variants.length === 0 &&
       cartItems.some((i) => i.product.id === product.id && sameSize(i.size, hasSizes ? selectedSize : null)));
@@ -592,31 +595,19 @@ export function ProductDetailClient({
                   </a>
                 )}
 
-                {/* Price row: current price bold, MRP muted beside it */}
-                <div className="flex items-baseline flex-wrap gap-x-2.5 sm:gap-x-3 gap-y-1 mt-1.5">
-                  <span className="font-sans font-medium text-[22px] sm:text-[24px] leading-[30px] sm:leading-[36px] text-black">
-                    ₹{shownPrice.toLocaleString("en-IN")}
-                  </span>
-                  <span className="font-sans font-normal text-[15px] sm:text-[18px] leading-[22px] sm:leading-[28px] text-[#6F6F6F] line-through">
-                    ₹{shownOriginal.toLocaleString("en-IN")}
-                  </span>
-                  {percentOff > 0 && (
-                    <span className="self-center rounded-md bg-[#E3F6E8] px-2 py-0.5 font-sans text-[12px] sm:text-[13px] font-medium leading-[18px] sm:leading-[20px] text-[#1E7A3C]">
-                      {percentOff}% off
-                    </span>
-                  )}
-                </div>
+                <ProductPrice
+                  price={shownPrice}
+                  originalPrice={shownOriginal}
+                  className="mt-1.5 gap-1 [&>span:last-child]:text-[13px]"
+                  priceClass="text-[22px] sm:text-[24px] leading-[30px] sm:leading-[36px]"
+                />
                 {ankletPacks && (isPairPack || sellQuantity > 1) && (
                   <p className="font-sans font-medium text-[14px] leading-[21px] text-black">
                     {isPairPack
                       ? `${sellQuantity} ${sellQuantity === 1 ? "pair" : "pairs"} · ${sellQuantity * 2} anklets`
                       : `${sellQuantity} anklets`}
-                    {pairSavingTotal > 0 && ` · You save ₹${pairSavingTotal.toLocaleString("en-IN")}`}
                   </p>
                 )}
-                <p className="font-sans font-normal text-[12px] sm:text-[13px] leading-[18px] sm:leading-[20px] text-[#6F6F6F]">
-                  Inclusive of all taxes
-                </p>
               </div>
 
               {/* Choices besides ring size: single or pair, with or without a chain */}
@@ -628,11 +619,6 @@ export function ProductDetailClient({
                   product.sizeOptionTitle,
                   hasSizes ? selectedSize : null
                 );
-                // A pair of anklets is priced below two singles; say how much below.
-                const single = options.find((o) => o.value === SINGLE && o.inStock);
-                const pairSaving = (price: number, value: string) =>
-                  value === PAIR && single ? single.price * 2 - price : 0;
-                // Single/Pair buttons carry only the name; the price and saving show above.
                 const namesOnly = choice.title === PACK;
                 return (
                   <div key={choice.title} className="flex flex-col gap-2.5">
@@ -647,7 +633,6 @@ export function ProductDetailClient({
                     >
                       {options.map((option) => {
                         const active = selection[choice.title] === option.value;
-                        const saving = option.inStock ? pairSaving(option.price, option.value) : 0;
                         return (
                           <button
                             key={option.value}
@@ -672,7 +657,6 @@ export function ProductDetailClient({
                               }`}
                             >
                               {option.inStock ? `₹${option.price.toLocaleString("en-IN")}` : "Sold out"}
-                              {!namesOnly && saving > 0 && ` · Save ₹${saving.toLocaleString("en-IN")}`}
                             </span>
                             )}
                           </button>

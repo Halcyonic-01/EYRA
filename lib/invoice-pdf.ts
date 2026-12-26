@@ -123,7 +123,7 @@ export function invoiceDocDefinition(view: InvoiceView): TDocumentDefinitions {
     th("DESCRIPTION"),
     ...(isTax ? [th("HSN / SAC")] : []),
     th("QTY", "right"),
-    th("UNIT PRICE", "right"),
+    th(view.lines.some((line) => line.mrp) ? "SELLING PRICE" : "UNIT PRICE", "right"),
     ...(view.hasDiscount ? [th("DISCOUNT", "right")] : []),
     th("AMOUNT", "right"),
   ];
@@ -132,7 +132,13 @@ export function invoiceDocDefinition(view: InvoiceView): TDocumentDefinitions {
     { text: line.description, fontSize: 10.5 },
     ...(isTax ? [{ text: line.hsn ?? "-", fontSize: 10.5, color: MUTED }] : []),
     { text: String(line.quantity), fontSize: 10.5, alignment: "right" as const },
-    { text: money(line.unitPrice), fontSize: 10.5, alignment: "right" as const },
+    {
+      text: line.mrp ? [
+        { text: money(line.unitPrice) },
+        { text: `\nMRP ${money(line.mrp)}`, fontSize: 8, color: MUTED },
+      ] : money(line.unitPrice),
+      fontSize: 10.5, alignment: "right" as const,
+    },
     ...(view.hasDiscount
       ? [{ text: line.discount > 0 ? `- ${money(line.discount)}` : "-", fontSize: 10.5, color: MUTED, alignment: "right" as const }]
       : []),

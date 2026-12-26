@@ -4,8 +4,19 @@ import Link from "next/link";
 import { useWishlistStore } from "@/store/useStore";
 import { ProductGrid } from "@/components/products/ProductGrid";
 
-export function WishlistClient() {
+import type { Product } from "@/components/products/types";
+
+export function WishlistClient({ catalogue }: { catalogue: Product[] }) {
   const items = useWishlistStore((s) => s.items);
+
+  const products = items.flatMap((item) => {
+    const product = catalogue.find((p) => p.id === item.product.id);
+    if (!product) return [];
+    const variant = product.variants?.find((v) => v.id === item.variantId);
+    if (item.variantId && !variant) return [];
+    return [variant ? { ...product, price: variant.price, originalPrice: variant.originalPrice,
+      variantId: variant.id, hasPriceRange: false } : { ...product, variants: undefined }];
+  });
 
   if (items.length === 0) {
     return (
@@ -32,9 +43,12 @@ export function WishlistClient() {
         </h1>
       </div>
 
+      {products.length < items.length && (
+        <p className="px-6 py-4 text-center text-[#626262]">Some saved pieces are currently unavailable.</p>
+      )}
       {/* Same product card grid as the products page */}
       <div className="max-w-screen-xl mx-auto px-6 lg:px-10 py-8">
-        <ProductGrid eagerImages={4} heading="Products" products={items.map((item) => item.product)} />
+        <ProductGrid eagerImages={4} heading="Products" products={products} />
       </div>
     </>
   );

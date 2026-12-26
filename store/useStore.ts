@@ -1,7 +1,7 @@
+import { linePrices, totalsFromSummary } from "@/lib/medusa-cart";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import type { ChosenSize, Product, ProductVariant } from "@/components/products/types";
-import { isOldFixedOriginal, originalFor } from "@/lib/discount";
 import type { CartSummary, CartTotals } from "@/lib/medusa-cart";
 import { track } from "@/lib/analytics/client";
 
@@ -100,7 +100,7 @@ export const useCartStore = create<CartStore>()(
         const match =
           paid.find((line) => line.id === item.lineItemId) ??
           paid.find((line) => line.variant_id && line.variant_id === item.variantId);
-        return match ? { ...item, lineItemId: match.id, unitPrice: match.unit_price } : item;
+        return match ? { ...item, lineItemId: match.id, ...linePrices(match) } : item;
       });
 
       const before = state.serverTotals;
@@ -112,17 +112,10 @@ export const useCartStore = create<CartStore>()(
       return {
         items,
         serverTotals: {
-          subtotal: Math.round(summary.totals.items_subtotal),
-          taxTotal: Math.round(summary.totals.tax_total),
-          shippingTotal: Math.round(summary.totals.shipping_total),
-          discountTotal: Math.round(summary.totals.discount_total),
-          walletCredit: Math.round(summary.totals.wallet_credit),
+          ...totalsFromSummary(summary),
           // Wallet credit is a way of paying, not a price change, so the cart
           // always shows the full total. Checkout shows the credit as its own line.
-          total: Math.round(summary.totals.total + summary.totals.wallet_credit),
-          promoCodes: summary.promo_codes,
-          paymentMode: summary.payment_mode,
-          tote: { qualifies: summary.tote.qualifies, inCart: summary.tote.in_cart },
+          total: Math.round((summary.totals.total + summary.totals.wallet_credit) * 100) / 100,
         },
         promoNotice: lost,
       };
@@ -396,7 +389,7 @@ export const useCartStore = create<CartStore>()(
       items: state.items.map((item) => {
         const serverItem = paid.find((line) => line.variant_id && line.variant_id === item.variantId);
         return serverItem
-          ? { ...item, lineItemId: serverItem.id, quantity: serverItem.quantity, unitPrice: serverItem.unit_price }
+          ? { ...item, lineItemId: serverItem.id, quantity: serverItem.quantity, ...linePrices(serverItem) }
           : item;
       }),
     }));
@@ -405,20 +398,17 @@ export const useCartStore = create<CartStore>()(
 }),
     {
       name: "eyra-cart-storage",
-      version: 3,
+      version: 4,
       storage: createJSONStorage(() => localStorage),
       // Carts saved before variant pricing have no unit price: use the product's.
-      // Carts saved before per-product discounts hold the old fixed original price: replace it.
+      // Discard legacy display-only markups. The server supplies the current MRP on sync.
       migrate: (persisted) => {
         const state = persisted as { items?: Partial<CartItem>[]; cartId?: string | null };
         return {
           cartId: state.cartId ?? null,
           items: (state.items ?? []).map((item) => {
             const unitPrice = item.unitPrice ?? item.product?.price ?? 0;
-            let originalUnitPrice = item.originalUnitPrice ?? item.product?.originalPrice ?? 0;
-            if (item.product && isOldFixedOriginal(unitPrice, originalUnitPrice)) {
-              originalUnitPrice = originalFor(unitPrice, item.product.id);
-            }
+            const originalUnitPrice = unitPrice;
             return { ...item, unitPrice, originalUnitPrice, variantLabel: item.variantLabel ?? null };
           }),
         } as unknown as CartStore;

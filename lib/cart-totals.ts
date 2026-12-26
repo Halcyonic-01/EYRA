@@ -15,8 +15,6 @@ export interface CartTotalsView {
   isEstimate: boolean;
   /** Units, not lines. */
   quantity: number;
-  /** The amount saved against the original prices, plus any code. */
-  saved: number;
 }
 
 /**
@@ -29,10 +27,6 @@ export function useCartTotals(): CartTotalsView {
 
   return useMemo(() => {
     const quantity = items.reduce((n, i) => n + i.quantity, 0);
-    const offOriginal = items.reduce(
-      (sum, i) => sum + Math.max(0, i.originalUnitPrice - i.unitPrice) * i.quantity,
-      0
-    );
     if (serverTotals) {
       return {
         subtotal: serverTotals.subtotal,
@@ -42,10 +36,9 @@ export function useCartTotals(): CartTotalsView {
         total: serverTotals.subtotal - serverTotals.discountTotal,
         isEstimate: false,
         quantity,
-        saved: offOriginal + serverTotals.discountTotal,
       };
     }
     const subtotal = items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0);
-    return { subtotal, discount: 0, delivery: 0, tax: 0, total: subtotal, isEstimate: true, quantity, saved: offOriginal };
+    return { subtotal, discount: 0, delivery: 0, tax: 0, total: subtotal, isEstimate: true, quantity };
   }, [serverTotals, items]);
 }

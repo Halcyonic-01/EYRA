@@ -44,7 +44,7 @@ export function PromoCodeBox() {
           <div className="min-w-0">
             <p className="font-sans text-[13px] font-medium text-black">{applied} applied</p>
             <p className="font-sans text-[12px] text-[#626262]">
-              You save {rupees(totals?.discountTotal ?? 0)}
+              Discount {rupees(totals?.discountTotal ?? 0)}
             </p>
           </div>
           <button

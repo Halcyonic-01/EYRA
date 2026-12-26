@@ -54,7 +54,7 @@ export default function TermsOfServicePage() {
             {
               kind: "list",
               items: [
-                "All prices are in Indian Rupees and include GST unless stated otherwise. Where a compare-at price applies, we show it alongside the selling price.",
+                "All prices are in Indian Rupees and include GST unless stated otherwise. Where the maximum retail price (MRP) is higher, we show it alongside the selling price.",
                 "The Cash on Delivery charge includes 18% GST.",
                 "We may correct pricing errors, and cancel orders caused by a system error or an obviously incorrect price, at any point before dispatch. If we do, you are refunded in full.",
               ],

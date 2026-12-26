@@ -26,7 +26,7 @@ const PILLARS = [
   },
   {
     title: "Priced without theatre",
-    body: "We sell directly, so you pay for the metal and the making rather than a retail markup. The compare-at price on a product page is the market rate, not an invented number.",
+    body: "We sell directly, so you pay for the metal and the making rather than a retail markup. Where shown, the MRP is the maximum retail price for that piece.",
   },
 ];
 

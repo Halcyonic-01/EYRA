@@ -1,3 +1,4 @@
+import { ProductPrice } from "@/components/products/ProductPrice";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -103,9 +104,7 @@ export async function TrendingCarousel() {
                   <p className="font-sans font-light text-[0.75rem] sm:text-[0.82rem] text-carbon text-center leading-snug">
                     {product.name}
                   </p>
-                  <p className="font-sans font-normal text-[0.75rem] sm:text-[0.82rem] text-jet text-center leading-snug mt-1">
-                    ₹{product.price.toLocaleString("en-IN")}
-                  </p>
+                  <ProductPrice {...product} className="items-center text-center mt-1" priceClass="text-[13px]" />
                 </Link>
               ))}
             </div>

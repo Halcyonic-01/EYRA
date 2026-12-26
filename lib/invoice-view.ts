@@ -29,6 +29,8 @@ export interface InvoiceOrderItem {
   variant_title?: string | null;
   quantity: number;
   unit_price: number;
+  /** Native order-line snapshot. Absent on historical orders without an MRP. */
+  compare_at_unit_price?: number | null;
 }
 
 export interface InvoiceOrderAddress {
@@ -95,6 +97,7 @@ export interface InvoiceLine {
   hsn: string | null;
   quantity: number;
   unitPrice: number;
+  mrp?: number;
   /** Price of the line before any discount. */
   grossAmount: number;
   /** This line's share of the order discount. Zero when there is none. */
@@ -226,6 +229,8 @@ export function buildInvoiceView(
       hsn: isTaxInvoice && !free ? settings.hsnCode : null,
       quantity: item.quantity,
       unitPrice: item.unit_price,
+      ...(order.metadata?.eyra_pricing_version === 1 && item.unit_price > 0 && Number.isFinite(item.compare_at_unit_price) &&
+        Number(item.compare_at_unit_price) > item.unit_price ? { mrp: Number(item.compare_at_unit_price) } : {}),
       grossAmount: amounts[index].gross,
       discount: amounts[index].discount,
       amount: amounts[index].net,
