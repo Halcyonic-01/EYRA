@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
+import { COLLECTIONS } from "@/config/collections";
 import { checkInternalRequest } from "@/lib/internal-auth";
 
 /**
@@ -21,6 +22,13 @@ export async function POST(req: NextRequest) {
   // A webhook needs data to expire immediately, not just be marked stale,
   // see revalidateTag's docs on { expire: 0 } for external-caller triggers.
   revalidateTag(target, { expire: 0 });
+  if (target === "products") {
+    // Include route HTML and JSON-LD, including previously missing products.
+    for (const path of ["/", "/products", "/collections", "/new-arrivals", "/best-sellers"]) revalidatePath(path);
+    revalidatePath("/products/[id]", "page");
+    // These pages are built for each slug, even if Medusa was offline at build time.
+    for (const { slug } of COLLECTIONS) revalidatePath(`/collections/${slug}`);
+  }
 
   return NextResponse.json({ revalidated: true, tag: target });
 }

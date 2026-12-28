@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
     .filter(Boolean)
     .slice(0, 50);
   try {
-    const products = await getProducts();
+    const products = await getProducts(true);
     return NextResponse.json({ products: pickSuggestions(products, inBag) });
   } catch (err) {
     console.error("[cart/suggestions] could not load products:", err);

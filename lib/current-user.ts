@@ -1,3 +1,4 @@
+import { syncMedusaCustomer } from "@/lib/medusa-customer";
 import { currentUser } from "@clerk/nextjs/server";
 import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
 
@@ -10,7 +11,13 @@ import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
  */
 export async function getCurrentUser() {
   try {
-    return await currentUser();
+    const user = await currentUser();
+    if (user && !user.publicMetadata.medusaCustomerId) {
+      // Make the verified binding available to this request immediately.
+      const id = await syncMedusaCustomer(user);
+      if (id) user.publicMetadata.medusaCustomerId = id;
+    }
+    return user;
   } catch (err) {
     if (isClerkAPIResponseError(err) && err.status === 404) return null;
     throw err;

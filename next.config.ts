@@ -35,7 +35,12 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      // API responses include customer-specific data and live prices. Never
+      // allow a shared cache to reuse one across sessions or Sale windows.
+      { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+    ];
   },
 
   // Product analytics goes to PostHog through this site (lib/analytics/config.ts),

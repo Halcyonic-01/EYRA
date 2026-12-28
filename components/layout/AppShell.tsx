@@ -1,12 +1,16 @@
 "use client";
 
+import { useAuth } from "@clerk/nextjs";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { useCartStore, useWishlistStore } from "@/store/useStore";
-import { CartDrawer } from "@/components/cart/CartDrawer";
+import dynamic from "next/dynamic";
+import { useCartDrawer } from "@/store/useCartDrawer";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { AnalyticsBridge } from "@/components/analytics/AnalyticsBridge";
 import { ConsentBanner } from "@/components/analytics/ConsentBanner";
+
+const CartDrawer = dynamic(() => import("@/components/cart/CartDrawer").then((module) => module.CartDrawer));
 
 /**
  * Navbar and CartSyncBanner are themselves "use client" components, so
@@ -20,7 +24,7 @@ import { ConsentBanner } from "@/components/analytics/ConsentBanner";
  * interactions (e.g. an "Add to cart" click) that happened in that window.
  *
  * The fix is the pattern Next.js documents for this exact situation: the
- * actual Server Component (app/layout.tsx) renders Navbar/Footer/
+ * actual Server Component (app/(shop)/layout.tsx) renders Navbar/Footer/
  * CartSyncBanner itself and passes the already-rendered elements down as
  * props, so their module code only ever runs on the server.
  */
@@ -39,13 +43,18 @@ export function AppShell({
   authBackdrop: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const { isSignedIn } = useAuth();
+  const bagOpen = useCartDrawer((state) => state.openOn === pathname);
   const initCart = useCartStore((s) => s.initCart);
   const initWishlist = useWishlistStore((s) => s.initWishlist);
 
   useEffect(() => {
     initCart();
-    initWishlist();
-  }, [initCart, initWishlist]);
+  }, [initCart]);
+
+  useEffect(() => {
+    if (isSignedIn) initWishlist();
+  }, [isSignedIn, initWishlist]);
   const isAuth =
     pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up");
 
@@ -67,7 +76,7 @@ export function AppShell({
   return (
     <>
       <AnalyticsBridge />
-        <ConsentBanner />
+      <ConsentBanner />
       <ScrollToTop />
       {navbar}
       <main className="flex-1" style={{ paddingTop: "var(--header-offset)" }}>
@@ -75,7 +84,7 @@ export function AppShell({
       </main>
       {footer}
       {cartSyncBanner}
-      <CartDrawer />
+      {bagOpen && <CartDrawer />}
     </>
   );
 }

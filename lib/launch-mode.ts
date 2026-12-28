@@ -7,9 +7,6 @@
  */
 export const LAUNCH_PATH = "/launching-soon";
 
-/** Set by proxy.ts so the root layout can skip the store chrome. */
-export const LAUNCH_HEADER = "x-launch-mode";
-
 /** 1 Jan 2027, 00:00 IST. */
 export const LAUNCH_DATE_ISO = "2027-01-01T00:00:00+05:30";
 
