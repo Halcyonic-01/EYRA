@@ -49,9 +49,9 @@ function mostLovedRank(name: string): number {
  * real catalogue, which keeps names, prices, images, and URLs in sync with
  * what is actually for sale.
  */
-export async function TrendingCarousel() {
+export async function TrendingCarousel({ live }: { live?: boolean }) {
   // Sort before slicing so the favourites lead, then fill any remaining slots.
-  const products = (await getProducts())
+  const products = (await getProducts(live))
     .map((product, catalogueIndex) => ({ product, catalogueIndex }))
     .sort(
       (a, b) =>

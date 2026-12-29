@@ -133,6 +133,7 @@ export function MobileNav({
                 {PRODUCT_TYPES.map(({ label, href }) => (
                   <li key={href}>
                     <Link
+                      prefetch={false}
                       href={href}
                       onClick={onClose}
                       className="block py-2.5 font-sans text-[0.95rem] font-light text-[#4D4D4D] hover:text-black transition-colors duration-200"
@@ -147,6 +148,7 @@ export function MobileNav({
             {NAV_LINKS.map(({ label, href }) => (
               <li key={href} className="border-b border-[#E2E2E2]">
                 <Link
+                  prefetch={false}
                   href={href}
                   onClick={onClose}
                   className="flex items-center py-4 font-display text-[1.375rem] tracking-[0.02em] text-black hover:text-[#4D4D4D] transition-colors duration-200"
@@ -160,6 +162,7 @@ export function MobileNav({
             {isLoaded && isSignedIn && (
               <li className="border-b border-[#E2E2E2]">
                 <Link
+                  prefetch={false}
                   href="/orders"
                   onClick={onClose}
                   className="flex items-center py-4 font-display text-[1.375rem] tracking-[0.02em] text-black hover:text-[#4D4D4D] transition-colors duration-200"
@@ -188,6 +191,7 @@ export function MobileNav({
               {isSignedIn ? (
                 <div className="mt-2.5 flex flex-col gap-1.5">
                   <Link
+                    prefetch={false}
                     href="/account"
                     onClick={onClose}
                     className="flex w-full items-center justify-center rounded-full border border-[#CFCFCF] bg-white py-1.5 font-sans text-[0.75rem] font-medium text-jet hover:border-jet transition-colors duration-200"
@@ -207,6 +211,7 @@ export function MobileNav({
                 </div>
               ) : (
                 <Link
+                  prefetch={false}
                   href="/sign-in"
                   onClick={onClose}
                   className="mt-2.5 flex w-full items-center justify-center rounded-full border border-[#CFCFCF] bg-white py-1.5 font-sans text-[0.75rem] font-medium text-jet hover:border-jet transition-colors duration-200"

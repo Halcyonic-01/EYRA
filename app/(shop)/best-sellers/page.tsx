@@ -6,6 +6,7 @@ import { ProductGrid } from "@/components/products/ProductGrid";
 import { getProducts } from "@/lib/medusa";
 import { canonical } from "@/lib/seo";
 
+export const revalidate = 60;
 export const metadata: Metadata = {
   alternates: canonical("/best-sellers"),
   title: "Best Sellers",
@@ -15,11 +16,15 @@ export const metadata: Metadata = {
 
 const BEST_SELLER_COUNT = 12;
 
-export default async function BestSellersPage() {
+export default function BestSellersPage() {
+  return <BestSellersPageView />;
+}
+
+export async function BestSellersPageView({ live }: { live?: boolean }) {
   // Ordered by the catalogue's own merchandising order, which is the same
   // signal the products page calls "Trending". Swap this for real sales data
   // once order volume per variant is being aggregated.
-  const products = (await getProducts()).slice(0, BEST_SELLER_COUNT);
+  const products = (await getProducts(live)).slice(0, BEST_SELLER_COUNT);
 
   return (
     <>

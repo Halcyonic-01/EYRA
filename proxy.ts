@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest, type NextFetchEvent } from "next/server";
+import { canonicalSlug } from "@/config/collections";
+import { needsLiveCatalogue } from "@/lib/medusa";
 import { trailingSlashRedirect } from "@/lib/trailing-slash";
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import {
-  LAUNCH_HEADER,
   LAUNCH_PATH,
   isLaunchExempt,
   isLaunchMode,
@@ -18,34 +19,53 @@ const isProtectedRoute = createRouteMatcher([
   "/wallet(.*)",
 ]);
 
-export default clerkMiddleware(async (auth, request) => {
+const clerk = clerkMiddleware(async (auth, request) => {
+  if (isProtectedRoute(request)) await auth.protect();
+});
+
+export default async function proxy(request: NextRequest, event: NextFetchEvent) {
   // next.config turns off Next's own trailing-slash redirect (PostHog's proxy needs
   // its slashes); every page keeps the old behaviour here: /about/ -> /about.
   const slashed = trailingSlashRedirect(request.nextUrl);
   if (slashed) return NextResponse.redirect(slashed, 308);
 
-  // Launch mode: every storefront page serves the "Launching Soon" page.
-  // APIs/webhooks and the launch page itself stay reachable (see
-  // isLaunchExempt). Runs before auth so nothing is gated behind sign-in.
-  if (isLaunchMode()) {
-    const { pathname } = request.nextUrl;
-    const headers = new Headers(request.headers);
-    headers.set(LAUNCH_HEADER, "1");
-    if (pathname === LAUNCH_PATH) {
-      return NextResponse.next({ request: { headers } });
-    }
-    if (!isLaunchExempt(pathname)) {
-      const url = request.nextUrl.clone();
-      url.pathname = LAUNCH_PATH;
-      return NextResponse.rewrite(url, { request: { headers } });
-    }
-    return;
+  const { pathname, searchParams } = request.nextUrl;
+  if (isLaunchMode() && !isLaunchExempt(pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = LAUNCH_PATH;
+    url.search = "";
+    return NextResponse.rewrite(url);
   }
 
-  if (isProtectedRoute(request)) {
-    await auth.protect();
+  // Only private pages and API handlers need server-side authentication.
+  if (isProtectedRoute(request) || pathname.startsWith("/api/") || pathname.startsWith("/trpc")) {
+    return clerk(request, event);
   }
-});
+
+  // Redirect aliases before probing prices or regenerating a cached redirect.
+  const slug = pathname.match(/^\/collections\/([^/]+)$/)?.[1];
+  const canonical = slug && canonicalSlug(slug);
+  if (slug === "new" || typeof canonical === "string") {
+    const destination = slug === "new" ? "/new-arrivals" : `/collections/${canonical}`;
+    return NextResponse.redirect(new URL(destination, request.url), 308);
+  }
+
+  // Keep personalized query selections out of the shared HTML cache. A query
+  // variant must be rendered on the server for Merchant Center and crawlers.
+  if (pathname.startsWith("/catalogue-view/")) return new NextResponse(null, { status: 404 });
+  const queryView =
+    (pathname === "/products" && searchParams.has("q")) ||
+    (/^\/products\/[^/]+$/.test(pathname) && searchParams.has("variant")) ||
+    (/^\/collections\/[^/]+$/.test(pathname) && searchParams.has("filter"));
+  const cataloguePage = pathname === "/" || pathname === "/best-sellers" || pathname === "/new-arrivals" ||
+    /^\/(products|collections)(?:\/[^/]+)?$/.test(pathname);
+  if (queryView || (cataloguePage && await needsLiveCatalogue())) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/catalogue-view" + (pathname === "/" ? "/home" : pathname);
+    return NextResponse.rewrite(url);
+  }
+  return NextResponse.next();
+}
 
 export const config = {
   matcher: [

@@ -7,7 +7,7 @@ import { Menu, ShoppingBag, User, Heart, LogOut, Search, X } from "lucide-react"
 import { DeliveryCheckWidget } from "@/components/home/DeliveryCheckWidget";
 import { useAuth } from "@clerk/nextjs";
 import { Logo } from "@/components/ui/Logo";
-import { HeaderSearch } from "@/components/layout/HeaderSearch";
+import dynamic from "next/dynamic";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
 import { useSignOut } from "@/components/auth/useSignOut";
@@ -17,6 +17,8 @@ import { formatRupees } from "@/lib/money";
 import { useCartStore } from "@/store/useStore";
 import { drawerAllowedOn, useCartDrawer } from "@/store/useCartDrawer";
 import { useWishlistStore } from "@/store/useStore";
+
+const HeaderSearch = dynamic(() => import("./HeaderSearch").then((module) => module.HeaderSearch));
 
 const NAV_ITEMS = [
   { label: "Collections", href: "/collections"        },
@@ -157,6 +159,7 @@ export function Navbar() {
             {/* Account: signed-in users go to their profile, guests to sign-in.
                 Desktop only. Below lg, account lives in the hamburger menu. */}
             <Link
+              prefetch={false}
               href={isSignedIn ? "/account" : "/sign-in"}
               aria-label={isSignedIn ? "Your account" : "Sign in"}
               className={[
@@ -181,6 +184,7 @@ export function Navbar() {
               </button>
             )}
             <Link
+              prefetch={false}
               href="/wishlist"
               aria-label="Wishlist"
               className={[
@@ -199,6 +203,7 @@ export function Navbar() {
               )}
             </Link>
             <Link
+              prefetch={false}
               href="/cart"
               aria-label="Cart"
               onClick={(e) => {

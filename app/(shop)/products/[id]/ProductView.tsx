@@ -1,55 +1,20 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductDetailClient } from "@/components/products/ProductDetailClient";
 import { ProductGrid } from "@/components/products/ProductGrid";
 import { CtaBanner } from "@/components/home/CtaBanner";
 import { NewsletterBanner } from "@/components/home/NewsletterBanner";
-import { getProducts, getProductByHandle, getSimilarProducts } from "@/lib/medusa";
+import { getProductByHandle, getSimilarProducts } from "@/lib/medusa";
 import { storeConfig } from "@/config/storeConfig";
-import { canonical } from "@/lib/seo";
 import { productBreadcrumbs, productSchema } from "@/lib/structured-data";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { getProductReviews } from "@/lib/reviews";
 
-// The root layout reads request headers, so this page is always rendered on
-// demand. Say so explicitly: prerendering it on Vercel fails with
-// DYNAMIC_SERVER_USAGE. Product data is still cached 60s by lib/medusa.ts.
-export const dynamic = "force-dynamic";
-
-export async function generateStaticParams() {
-  const products = await getProducts();
-  return products.map((p) => ({ id: p.id }));
-}
-
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}): Promise<Metadata> {
-  const { id } = await params;
-  const product = await getProductByHandle(id);
-  if (!product) return { title: "Product Not Found" };
-  return {
-    title: product.name,
-    description: product.description,
-    alternates: canonical(`/products/${encodeURIComponent(product.id)}`),
-  };
-}
-
-export default async function ProductDetailPage({
-  params,
-  searchParams,
-}: {
-  searchParams: Promise<{ variant?: string }>;
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const { variant } = await searchParams;
+export async function ProductView({ id, variant, live }: { live?: boolean; id: string; variant?: string }) {
   const [product, similar, reviews] = await Promise.all([
-    getProductByHandle(id),
-    getSimilarProducts(id, 8),
+    getProductByHandle(id, live),
+    getSimilarProducts(id, 8, live),
     getProductReviews(id),
   ]);
   if (!product || (variant && !product.variants?.some((v) => v.id === variant))) notFound();

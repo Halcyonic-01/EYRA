@@ -4,7 +4,7 @@ import { isLaunchMode } from "@/lib/launch-mode";
 import { getProducts } from "@/lib/medusa";
 import { SITE_URL, STATIC_PATHS } from "@/lib/seo";
 
-// LAUNCH_MODE is read per request. Product data is still cached by lib/medusa.ts.
+// LAUNCH_MODE is read per request. Read the live catalogue so expired listings disappear.
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -12,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (isLaunchMode()) return [];
 
   // Published products shown in the shop; hidden ones (the tote) are already left out.
-  const products = await getProducts();
+  const products = await getProducts(true);
 
   return [
     ...STATIC_PATHS.map((path) => ({ url: `${SITE_URL}${path === "/" ? "" : path}` })),

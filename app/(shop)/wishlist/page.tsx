@@ -5,6 +5,7 @@ import { NewsletterBanner } from "@/components/home/NewsletterBanner";
 import { getProductsWithVariants } from "@/lib/medusa";
 import { PRIVATE_ROBOTS } from "@/lib/seo";
 
+export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   robots: PRIVATE_ROBOTS,
   title: "Wishlist",

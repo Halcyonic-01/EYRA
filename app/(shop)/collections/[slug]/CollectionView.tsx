@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { CollectionFilter } from "@/components/collections/CollectionFilter";
@@ -6,53 +5,16 @@ import { CtaBanner } from "@/components/home/CtaBanner";
 import { NewsletterBanner } from "@/components/home/NewsletterBanner";
 import { ProductGrid } from "@/components/products/ProductGrid";
 import {
-  ROUTABLE_SLUGS,
   canonicalSlug,
   filterByCollection,
   getCollection,
   getNarrowingCollections,
 } from "@/config/collections";
 import { getProducts } from "@/lib/medusa";
-import { canonical } from "@/lib/seo";
 import { breadcrumbSchema } from "@/lib/structured-data";
 import { JsonLd } from "@/components/seo/JsonLd";
 
-// Collections are a fixed, known set, so anything outside it is a genuine 404.
-// Without this, Next streams a 200 shell (the root loading.tsx opens a Suspense
-// boundary before this component runs) and an unknown slug becomes a soft 404
-// that crawlers index as a real page.
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return ROUTABLE_SLUGS.map((slug) => ({ slug }));
-}
-
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
-  const { slug } = await params;
-  const collection = getCollection(slug);
-  if (!collection) return { title: "Collection Not Found" };
-  return {
-    title: collection.label,
-    description: collection.description,
-    // Filtered views (?filter=for-her) and aliases point at the collection itself.
-    alternates: canonical(`/collections/${collection.slug}`),
-  };
-}
-
-export default async function CollectionPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<{ filter?: string }>;
-}) {
-  const { slug } = await params;
-  const { filter } = await searchParams;
-
+export async function CollectionView({ slug, filter, live }: { live?: boolean; slug: string; filter?: string }) {
   // "New" is a recency view rather than a product type, and lives at its own
   // top-level route. The homepage hero still links here, so keep it resolving.
   if (slug === "new") permanentRedirect("/new-arrivals");
@@ -70,7 +32,7 @@ export default async function CollectionPage({
   const narrowers = getNarrowingCollections(collection);
   const active = narrowers.find((c) => c.slug === filter) ?? null;
 
-  const allProducts = await getProducts();
+  const allProducts = await getProducts(live);
   let products = filterByCollection(allProducts, collection);
   if (active) products = filterByCollection(products, active);
 

@@ -6,6 +6,7 @@ import { ProductGrid } from "@/components/products/ProductGrid";
 import { getProducts } from "@/lib/medusa";
 import { canonical } from "@/lib/seo";
 
+export const revalidate = 60;
 export const metadata: Metadata = {
   alternates: canonical("/new-arrivals"),
   title: "New Arrivals",
@@ -16,10 +17,14 @@ export const metadata: Metadata = {
 /** How many of the most recent pieces to surface as "new". */
 const NEW_ARRIVAL_COUNT = 12;
 
-export default async function NewArrivalsPage() {
+export default function NewArrivalsPage() {
+  return <NewArrivalsPageView />;
+}
+
+export async function NewArrivalsPageView({ live }: { live?: boolean }) {
   // getProducts returns the catalogue in Medusa's creation order, so the tail
   // of the list is the most recently added stock.
-  const products = await getProducts();
+  const products = await getProducts(live);
   const newest = [...products].reverse().slice(0, NEW_ARRIVAL_COUNT);
 
   return (

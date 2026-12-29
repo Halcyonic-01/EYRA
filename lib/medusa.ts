@@ -9,6 +9,7 @@
  * static mock data in lib/products.ts so the UI remains fully functional.
  */
 
+import { cache } from "react";
 import { rankSimilar } from "@/lib/similar-products";
 import { limitRingSizes } from "@/lib/sizing";
 import type { Audience, Product, ProductChoice, ProductVariant } from "@/components/products/types";
@@ -132,9 +133,10 @@ async function medusaFetch<T>(
         ...(PUB_KEY ? { "x-publishable-api-key": PUB_KEY } : {}),
         ...(init?.headers ?? {}),
       },
-      // ISR: revalidate every 60s, or on-demand via /api/revalidate when the
-      // caller tags the request (see getProducts/getProductByHandle).
-      ...(init?.cache === "no-store" || (path.startsWith("/store/products") && requiresSale())
+      // Medusa exposes the winning price but not the Sale list's end time.
+      // Strict pricing must never reuse a scheduled price after it expires.
+      // Strict mode permits caching only the explicitly unpriced projection.
+      ...(init?.cache === "no-store" || (path.startsWith("/store/products") && requiresSale() && searchParams?.fields !== CONTENT_FIELDS)
         ? { cache: "no-store", next: undefined }
         : { next: { revalidate: 60, ...init?.next } }),
     });
@@ -407,38 +409,106 @@ const DETAIL_FIELDS = [
   "*variants", "+variants.inventory_quantity", "*variants.options", "*variants.calculated_price",
 ].join(",");
 
-async function catalogue(fields: string, fresh = false): Promise<MedusaProduct[] | null> {
+// Only descriptive fields can enter the shared cache when Sale prices are required.
+const CONTENT_FIELDS = [
+  "id", "title", "handle", "description", "thumbnail", "metadata",
+  "*images", "*type", "*tags", "*categories", "*collection", "*options", "*options.values",
+  "variants.id", "variants.title", "*variants.options",
+].join(",");
+const PRICE_FIELDS = [
+  "id", "handle", "metadata", "variants.id", "variants.manage_inventory",
+  "variants.allow_backorder", "+variants.inventory_quantity", "*variants.calculated_price",
+].join(",");
+
+function needsLivePrice(product: MedusaProduct) {
+  return requiresSale(product.metadata) || product.variants.some((v) =>
+    v.calculated_price?.calculated_price?.price_list_type === "sale"
+  );
+}
+
+// A static Next route cannot opt out of ISR during regeneration. Before route
+// selection check only pricing fields, including hidden and expired variants.
+// Defaults to the live route when the check fails or cannot be completed.
+export async function needsLiveCatalogue(): Promise<boolean> {
+  if (requiresSale()) return true;
+  const regionId = await getRegionId();
+  if (!regionId) return true;
+  const limit = 100;
+  let offset = 0;
+  do {
+    const data = await medusaFetch<MedusaListResponse>("/store/products", {
+      limit: String(limit), offset: String(offset), region_id: regionId,
+      fields: "id,metadata,variants.id,*variants.calculated_price",
+    }, { cache: "no-store", signal: AbortSignal.timeout(5000) });
+    if (!data?.products.length || data.products.some(needsLivePrice)) return true;
+    offset += data.products.length;
+    if (offset >= data.count) return false;
+  } while (true);
+}
+
+async function readCatalogue(fields: string, fresh: boolean): Promise<MedusaProduct[] | null> {
   const regionId = await getRegionId();
   if (!regionId) return null;
   const products: MedusaProduct[] = [];
   const limit = 100;
-  let offset = 0;
   do {
     const data = await medusaFetch<MedusaListResponse>(
-      "/store/products", { limit: String(limit), offset: String(offset), region_id: regionId, fields },
+      "/store/products", { limit: String(limit), offset: String(products.length), region_id: regionId, fields },
       fresh ? { cache: "no-store" } : { next: { tags: ["products"] } }
     );
-    if (!data || (!data.products.length && offset < data.count)) return null;
-    for (const raw of data.products) {
-      const product = shopProduct(raw);
-      if (product) products.push(product);
-    }
-    offset += data.products.length;
-    if (offset >= data.count || !data.products.length) break;
+    if (!data || (!data.products.length && products.length < data.count)) return null;
+    products.push(...data.products);
+    if (products.length >= data.count || !data.products.length) break;
   } while (true);
   return products;
 }
 
+async function catalogue(fields: string, fresh: boolean): Promise<MedusaProduct[] | null> {
+  const products = await readCatalogue(fields, fresh);
+  return products?.map(shopProduct).filter((p) => p !== null) ?? null;
+}
+
+// Share one live snapshot between the cards, detail page and JSON-LD in this
+// render. The cache holds only descriptions and option labels. A removed SKU
+// cannot return via an old cache entry. On a new SKU, fetch current content.
+const liveCatalogue = cache(async (): Promise<MedusaProduct[] | null> => {
+  const [current, content] = await Promise.all([
+    readCatalogue(PRICE_FIELDS, true),
+    readCatalogue(CONTENT_FIELDS, false),
+  ]);
+  if (!current) return null;
+  const byId = new Map(content?.map((product) => [product.id, product]));
+  const result: MedusaProduct[] = [];
+  for (const product of current) {
+    const cached = byId.get(product.id);
+    if (!cached || cached.handle !== product.handle) return catalogue(DETAIL_FIELDS, true);
+    const variants = new Map(cached.variants.map((variant) => [variant.id, variant]));
+    const priced: MedusaVariant[] = [];
+    for (const variant of product.variants) {
+      const details = variants.get(variant.id);
+      if (!details) return catalogue(DETAIL_FIELDS, true);
+      priced.push({
+        ...details,
+        ...variant,
+        calculated_price: variant.calculated_price ?? null,
+      });
+    }
+    const visible = shopProduct({ ...cached, metadata: product.metadata, variants: priced });
+    if (visible) result.push(visible);
+  }
+  return result;
+});
+
 /** Only the development storefront can use mock products when Medusa is unavailable. */
-export async function getProducts(): Promise<Product[]> {
-  const products = await catalogue([
+export const getProducts = cache(async (fresh = requiresSale()): Promise<Product[]> => {
+  const products = fresh ? await liveCatalogue() : await catalogue([
     "id", "title", "handle", "description", "thumbnail", "metadata",
     "*images", "*type", "*tags", "*categories", "*collection", "*variants",
     "+variants.inventory_quantity", "*variants.calculated_price",
-  ].join(","));
+  ].join(","), false);
   if (!products) return process.env.NODE_ENV !== "production" && !requiresSale() ? mockProducts() : [];
   return products.map(toProduct);
-}
+});
 
 /** Fresh, paginated catalogue. The feed must distinguish an outage from an empty shop. */
 export async function getProductsWithVariants(): Promise<DetailProduct[] | null> {
@@ -452,39 +522,24 @@ export async function getProductsWithVariants(): Promise<DetailProduct[] | null>
  * Expanding options and their values is required so sizes can be read.
  * Tags are expanded so quality spec badges appear correctly.
  */
-export async function getProductByHandle(handle: string): Promise<DetailProduct | null> {
-  const expandFields = DETAIL_FIELDS;
-  const regionId = await getRegionId();
-  if (!regionId && requiresSale()) return null;
-
-  // Primary: query by handle
-  const byHandle = await medusaFetch<MedusaListResponse>(
-    "/store/products",
-    {
-      handle,
-      ...(regionId ? { region_id: regionId } : {}),
-      fields: expandFields,
-    },
-    { next: { tags: ["products"] } }
-  );
-
-  if (byHandle?.products[0]) {
-    const product = shopProduct(byHandle.products[0]);
-    return product ? toDetailProduct(product) : null;
+export const getProductByHandle = cache(async (handle: string, live = requiresSale()): Promise<DetailProduct | null> => {
+  if (live) {
+    const products = await liveCatalogue();
+    const product = products?.find((p) => p.handle === handle || p.id === handle);
+    if (product) return toDetailProduct(product);
+    return process.env.NODE_ENV !== "production" && !requiresSale() ? mockDetailProduct(handle) : null;
   }
+  const regionId = await getRegionId();
+  const fields = { fields: DETAIL_FIELDS, ...(regionId ? { region_id: regionId } : {}) };
 
-  // Secondary: handle might actually be a Medusa product ID (prod_01...)
-  const byId = await medusaFetch<MedusaSingleResponse>(
-    `/store/products/${handle}`,
-    {
-      ...(regionId ? { region_id: regionId } : {}),
-      fields: expandFields,
-    },
-    { next: { tags: ["products"] } }
-  );
-
-  if (byId?.product) {
-    const product = shopProduct(byId.product);
+  const options: RequestInit = { next: { tags: ["products"] } };
+  const byHandle = await medusaFetch<MedusaListResponse>("/store/products", { ...fields, handle }, options);
+  // A URL can also contain the Medusa product ID.
+  const raw = byHandle?.products[0] ?? (await medusaFetch<MedusaSingleResponse>(
+    `/store/products/${handle}`, fields, options
+  ))?.product;
+  if (raw) {
+    const product = shopProduct(raw);
     return product ? toDetailProduct(product) : null;
   }
 
@@ -492,7 +547,7 @@ export async function getProductByHandle(handle: string): Promise<DetailProduct 
   if (process.env.NODE_ENV !== "production" && !requiresSale()) return mockDetailProduct(handle);
 
   return null;
-}
+});
 
 /**
  * Return up to `limit` products that are similar to the given one: the same
@@ -501,11 +556,12 @@ export async function getProductByHandle(handle: string): Promise<DetailProduct 
  */
 export async function getSimilarProducts(
   handle: string,
-  limit = 8
+  limit = 8,
+  live = requiresSale()
 ): Promise<Product[]> {
   const [current, all] = await Promise.all([
-    getProductByHandle(handle),
-    getProducts(),
+    getProductByHandle(handle, live),
+    getProducts(live),
   ]);
 
   if (!current) return all.slice(0, limit);

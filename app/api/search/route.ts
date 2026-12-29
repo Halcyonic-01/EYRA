@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ query, total: 0, mode: "exact", suggestions: [] } satisfies SearchSuggestions);
   }
 
-  const products = await getProducts();
+  const products = await getProducts(true);
   const result = searchProducts(buildSearchIndex(products), query);
   const body: SearchSuggestions = {
     query,

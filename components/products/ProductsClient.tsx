@@ -133,12 +133,13 @@ export function ProductsClient({
   const [sortBy, setSortBy] = useState<SortOption>("trending");
   const [query, setQuery] = useState(initialQuery);
 
-  // The index is built once per catalogue; typing only searches it. The deferred
-  // query keeps the box responsive while the grid catches up.
-  const index = useMemo(() => buildSearchIndex(products), [products]);
+  // Browsing and filtering need no search index. Build it on the first
+  // non-empty query and reuse it for subsequent keystrokes.
   const deferredQuery = useDeferredValue(query);
+  const searching = Boolean(deferredQuery.trim());
+  const index = useMemo(() => searching ? buildSearchIndex(products) : null, [products, searching]);
   const search = useMemo(
-    () => (deferredQuery.trim() ? searchProducts(index, deferredQuery) : null),
+    () => index ? searchProducts(index, deferredQuery) : null,
     [index, deferredQuery]
   );
 

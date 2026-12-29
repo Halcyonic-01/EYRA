@@ -90,6 +90,7 @@ export function ProductCard({ product, imageLoading = "lazy" }: { product: Produ
         </button>
         <Link
           href={href}
+          prefetch={false}
           aria-label="View product"
           className="absolute top-0 right-0 w-[42px] h-[42px] rounded-full bg-white border border-[#B4B4B4] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10"
         >
@@ -110,6 +111,7 @@ export function ProductCard({ product, imageLoading = "lazy" }: { product: Produ
 
         <Link
           href={href}
+          prefetch={false}
           onClick={handleImageLinkClick}
           className="relative w-[85%] h-[85%]"
         >
@@ -180,7 +182,7 @@ export function ProductCard({ product, imageLoading = "lazy" }: { product: Produ
       {/* Product info */}
       <div className="flex flex-col items-center gap-1 w-full">
         <h3 className="font-sans font-normal text-[14px] leading-[20px] text-center text-black w-full line-clamp-2">
-          <Link href={href} className="hover:underline underline-offset-2">
+          <Link href={href} prefetch={false} className="hover:underline underline-offset-2">
             {product.name}
           </Link>
         </h3>

@@ -20,9 +20,10 @@ async function resolveMedusaCustomerId(): Promise<string | null> {
 
 /** Fetch the signed-in user's wishlist, hydrated with full product data. */
 export async function GET() {
+  const headers = { "Cache-Control": "private, no-store" };
   const customerId = await resolveMedusaCustomerId();
   if (!customerId) {
-    return NextResponse.json({ items: [] });
+    return NextResponse.json({ items: [] }, { headers });
   }
 
   const entries = await getWishlistEntries(customerId);
@@ -31,7 +32,7 @@ export async function GET() {
   // products are dropped rather than surfaced as broken entries.
   const hydrated = await Promise.all(
     entries.map(async (entry): Promise<HydratedWishlistItem | null> => {
-      const product = await getProductByHandle(entry.productId);
+      const product = await getProductByHandle(entry.productId, true);
       if (!product) return null;
       // Keep entry.variantId exactly as stored. Falling back to
       // product.variantId here used to silently turn a ring wishlisted
@@ -41,7 +42,7 @@ export async function GET() {
   );
   const items = hydrated.filter((item): item is HydratedWishlistItem => item !== null);
 
-  return NextResponse.json({ items });
+  return NextResponse.json({ items }, { headers });
 }
 
 /** Overwrite the signed-in user's stored wishlist with the given entries. */

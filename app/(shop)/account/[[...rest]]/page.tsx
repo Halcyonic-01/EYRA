@@ -1,8 +1,11 @@
 "use client";
 
-import { UserProfile } from "@clerk/nextjs";
+import dynamic from "next/dynamic";
+
 import Link from "next/link";
 import { useSignOut } from "@/components/auth/useSignOut";
+
+const UserProfile = dynamic(() => import("@clerk/nextjs").then((mod) => mod.UserProfile));
 
 /*
   Clerk's `appearance` prop accepts an object with:
