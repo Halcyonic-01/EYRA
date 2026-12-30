@@ -37,7 +37,7 @@ export function CtaBanner() {
             Shop Collection
           </Link>
           <Link
-            href="/collections/new"
+            href="/new-arrivals"
             className="inline-flex items-center justify-center border border-white/50 text-white font-sans text-[0.85rem] tracking-[0.06em] px-8 py-4 rounded-full hover:border-white hover:bg-white/10 transition-colors duration-300"
           >
             Explore New Arrivals

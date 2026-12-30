@@ -16,6 +16,8 @@ export interface ProductVariant {
   /** Distinguishes an explicit equal-price Sale from a legacy base-only price. */
   hasSalePrice?: boolean;
   inStock: number;
+  thumbnail?: string;
+  merchant?: MerchantAttributes;
   /** Option title → chosen value, for example { Size: "12" } or { Pack: "Pair" }. */
   options: Record<string, string>;
 }
@@ -26,6 +28,18 @@ export interface ProductChoice {
   values: string[];
 }
 
+/** Only attributes supplied by Medusa. Missing values are omitted from the feed. */
+export interface MerchantAttributes {
+  material?: string;
+  color?: string;
+  ageGroup?: "newborn" | "infant" | "toddler" | "kids" | "adult";
+  gender?: "male" | "female" | "unisex";
+  condition?: "new" | "used" | "refurbished";
+  gtin?: string;
+  mpn?: string;
+  identifierExists?: boolean;
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -33,6 +47,13 @@ export interface Product {
   originalPrice: number;
   description: string;
   images: string[];
+  /** A UI-only fallback must never be advertised as a product photograph. */
+  hasPlaceholderImage?: boolean;
+  /** Approved descriptions keyed by the original image URL. */
+  imageAlt?: Record<string, string>;
+  seoTitle?: string;
+  seoDescription?: string;
+  merchant?: MerchantAttributes;
   inStock: number;
   type: "ring" | "pendant" | "bracelet" | "anklet" | "earring";
   /** Who the product is for, from its Medusa categories. Empty when none are set. */

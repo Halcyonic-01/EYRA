@@ -10,6 +10,8 @@
  */
 
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
+import { merchantAttributes } from "@/lib/merchant-attributes";
 import { rankSimilar } from "@/lib/similar-products";
 import { limitRingSizes } from "@/lib/sizing";
 import type { Audience, Product, ProductChoice, ProductVariant } from "@/components/products/types";
@@ -74,6 +76,11 @@ interface MedusaVariantOption {
 
 interface MedusaVariant {
   id: string;
+  thumbnail?: string | null;
+  metadata?: Record<string, unknown> | null;
+  material?: string | null;
+  ean?: string | null;
+  upc?: string | null;
   title: string;
   inventory_quantity: number;
   calculated_price: MedusaCalculatedPrice | null;
@@ -135,8 +142,7 @@ async function medusaFetch<T>(
       },
       // Medusa exposes the winning price but not the Sale list's end time.
       // Strict pricing must never reuse a scheduled price after it expires.
-      // Strict mode permits caching only the explicitly unpriced projection.
-      ...(init?.cache === "no-store" || (path.startsWith("/store/products") && requiresSale() && searchParams?.fields !== CONTENT_FIELDS)
+      ...(init?.cache === "no-store" || (path.startsWith("/store/products") && requiresSale())
         ? { cache: "no-store", next: undefined }
         : { next: { revalidate: 60, ...init?.next } }),
     });
@@ -202,21 +208,31 @@ function normalizeType(p: MedusaProduct): "ring" | "pendant" | "bracelet" | "ank
   return "ring";
 }
 
-/** Use the same eligible variants for listings, detail, SEO, exchanges and the feed. */
-function shopProduct(product: MedusaProduct): MedusaProduct | null {
+function productSizes(product: MedusaProduct) {
+  const sizeOption = product.options?.find((option) => option.title.toLowerCase().includes("size"));
+  const sizes = sizeOption
+    ? limitRingSizes(orderSizes(sizeOption.values.map((v) => v.value)), normalizeType(product), audiencesOf(product))
+    : [];
+  return { sizeOption, sizes };
+}
+
+/** Use the same eligible variants for listings, detail, SEO and the feed. */
+function shopProduct(product: MedusaProduct, limitSizes = true): MedusaProduct | null {
   if (isHiddenFromShop(product)) return null;
   const required = requiresSale(product.metadata);
-  const variants = product.variants.filter((v) => sellingPrice(v.calculated_price, required));
+  const { sizeOption, sizes } = productSizes(product);
+  const variants = product.variants.filter((v) => {
+    if (!sellingPrice(v.calculated_price, required)) return false;
+    if (!limitSizes || !sizeOption) return true;
+    return v.options.some((option) => option.option_id === sizeOption.id && sizes.includes(option.value));
+  });
   return variants.length ? { ...product, variants } : null;
 }
 
 /** Build an ordered image URL array. Thumbnail goes first if present. */
 function extractImages(p: MedusaProduct): string[] {
-  const urls = p.images?.map((i) => i.url).filter(Boolean) ?? [];
-  if (p.thumbnail && !urls.includes(p.thumbnail)) {
-    urls.unshift(p.thumbnail);
-  }
-  return urls.length > 0 ? urls : ["/images/product-1.jpg"];
+  const urls = [p.thumbnail, ...(p.images ?? []).map((image) => image.url)];
+  return [...new Set(urls.filter((url): url is string => !!url?.trim()))];
 }
 
 /**
@@ -225,7 +241,7 @@ function extractImages(p: MedusaProduct): string[] {
  */
 function variantStock(v: MedusaVariant): number {
   if (v.manage_inventory === false || v.allow_backorder === true) return 999;
-  return v.inventory_quantity ?? 0;
+  return Math.max(0, v.inventory_quantity ?? 0);
 }
 
 /** Medusa category names (lower case) that mean "who the product is for". */
@@ -264,13 +280,26 @@ function toProduct(p: MedusaProduct): Product {
       .filter((amount): amount is number => typeof amount === "number")
   );
 
+  const images = extractImages(p);
+  const imageAlt: Record<string, string> = {};
+  const descriptions = p.metadata?.image_alt;
+  if (descriptions && typeof descriptions === "object" && !Array.isArray(descriptions)) {
+    const lookup = descriptions as Record<string, unknown>;
+    for (const url of [...images, ...p.variants.map((v) => v.thumbnail)]) {
+      if (!url) continue;
+      const description = lookup[url];
+      if (typeof description === "string" && description.trim()) imageAlt[url] = description.trim();
+    }
+  }
   return {
     id: p.handle,
     name: p.title,
     price,
     originalPrice,
     description: p.description ?? "",
-    images: extractImages(p),
+    images: images.length ? images : ["/images/product-1.jpg"],
+    hasPlaceholderImage: images.length === 0,
+    imageAlt: Object.keys(imageAlt).length ? imageAlt : undefined,
     inStock,
     type: normalizeType(p),
     audiences: audiencesOf(p),
@@ -298,13 +327,7 @@ function toDetailProduct(p: MedusaProduct): DetailProduct {
   // Sizes come from a product option whose title has "size" in it ("Size",
   // "Ring Size"), on any product type. Values are kept as entered, so "7.5" and
   // "S" work as well as "7"; numbers are shown smallest first.
-  const sizeOption = p.options.find((o) =>
-    o.title.toLowerCase().includes("size")
-  );
-  // Rings for women and for men are offered in a short list of sizes for now (lib/sizing.ts).
-  const sizes = sizeOption
-    ? limitRingSizes(orderSizes(sizeOption.values.map((v) => v.value)), base.type, base.audiences)
-    : [];
+  const { sizeOption, sizes } = productSizes(p);
 
   // Quality badges come from Medusa product tags; fall back to sensible defaults
   const defaultSpecs: Record<"ring" | "pendant" | "bracelet" | "anklet" | "earring", string[]> = {
@@ -347,6 +370,13 @@ function toDetailProduct(p: MedusaProduct): DetailProduct {
     return {
       id: v.id,
       title: v.title,
+      thumbnail: v.thumbnail?.trim() || undefined,
+      merchant: merchantAttributes({
+        ...p.metadata,
+        // An identifier for the parent cannot identify each size or pack.
+        ...(p.variants.length > 1 && { gtin: undefined, mpn: undefined }),
+        ...v.metadata,
+      }, v),
       ...pair,
       hasSalePrice: v.calculated_price?.calculated_price?.price_list_type === "sale",
       inStock: variantStock(v),
@@ -368,12 +398,15 @@ function toDetailProduct(p: MedusaProduct): DetailProduct {
 
   return {
     ...base,
+    seoTitle: typeof p.metadata?.seo_title === "string" ? p.metadata.seo_title.trim() : undefined,
+    seoDescription: typeof p.metadata?.seo_description === "string" ? p.metadata.seo_description.trim() : undefined,
+    merchant: merchantAttributes(p.metadata),
     specs,
     sizes,
     rating,
     reviewCount,
     sizeVariantMap,
-    variants: variants.filter((v) => !sizeOption || sizes.includes(v.options[sizeOption.title])),
+    variants,
     choices,
     sizeOptionTitle: sizeOption?.title,
   };
@@ -413,7 +446,8 @@ const DETAIL_FIELDS = [
 const CONTENT_FIELDS = [
   "id", "title", "handle", "description", "thumbnail", "metadata",
   "*images", "*type", "*tags", "*categories", "*collection", "*options", "*options.values",
-  "variants.id", "variants.title", "*variants.options",
+  "variants.id", "variants.title", "variants.thumbnail", "variants.metadata",
+  "variants.material", "variants.ean", "variants.upc", "*variants.options",
 ].join(",");
 const PRICE_FIELDS = [
   "id", "handle", "metadata", "variants.id", "variants.manage_inventory",
@@ -463,10 +497,21 @@ async function readCatalogue(fields: string, fresh: boolean): Promise<MedusaProd
   return products;
 }
 
-async function catalogue(fields: string, fresh: boolean): Promise<MedusaProduct[] | null> {
+async function catalogue(fields: string, fresh: boolean, limitSizes = true): Promise<MedusaProduct[] | null> {
   const products = await readCatalogue(fields, fresh);
-  return products?.map(shopProduct).filter((p) => p !== null) ?? null;
+  return products?.map((product) => shopProduct(product, limitSizes)).filter((p) => p !== null) ?? null;
 }
+
+// Medusa can append calculated_price even when omitted from fields. Cache
+// only a sanitized projection, never the raw response or a failed read.
+const cachedContent = unstable_cache(async () => {
+  const products = await readCatalogue(CONTENT_FIELDS, true);
+  if (!products) throw new Error("Catalogue content unavailable");
+  return products.map((product) => ({
+    ...product,
+    variants: product.variants.map((variant) => ({ ...variant, calculated_price: null })),
+  }));
+}, ["catalogue-content", BASE_URL, PUB_KEY], { revalidate: 60, tags: ["products"] });
 
 // Share one live snapshot between the cards, detail page and JSON-LD in this
 // render. The cache holds only descriptions and option labels. A removed SKU
@@ -474,7 +519,7 @@ async function catalogue(fields: string, fresh: boolean): Promise<MedusaProduct[
 const liveCatalogue = cache(async (): Promise<MedusaProduct[] | null> => {
   const [current, content] = await Promise.all([
     readCatalogue(PRICE_FIELDS, true),
-    readCatalogue(CONTENT_FIELDS, false),
+    cachedContent().catch(() => null),
   ]);
   if (!current) return null;
   const byId = new Map(content?.map((product) => [product.id, product]));
@@ -503,8 +548,8 @@ const liveCatalogue = cache(async (): Promise<MedusaProduct[] | null> => {
 export const getProducts = cache(async (fresh = requiresSale()): Promise<Product[]> => {
   const products = fresh ? await liveCatalogue() : await catalogue([
     "id", "title", "handle", "description", "thumbnail", "metadata",
-    "*images", "*type", "*tags", "*categories", "*collection", "*variants",
-    "+variants.inventory_quantity", "*variants.calculated_price",
+    "*images", "*type", "*tags", "*categories", "*collection", "*options", "*options.values",
+    "*variants", "*variants.options", "+variants.inventory_quantity", "*variants.calculated_price",
   ].join(","), false);
   if (!products) return process.env.NODE_ENV !== "production" && !requiresSale() ? mockProducts() : [];
   return products.map(toProduct);
@@ -588,7 +633,7 @@ export interface ExchangeOption {
  * the price from Medusa, when the exchange is asked for.
  */
 export async function getExchangeOptions(): Promise<ExchangeOption[]> {
-  const products = await catalogue("id,title,handle,metadata,*options,*variants,+variants.inventory_quantity,*variants.options,*variants.calculated_price", true);
+  const products = await catalogue("id,title,handle,metadata,*options,*variants,+variants.inventory_quantity,*variants.options,*variants.calculated_price", true, false);
   const options: ExchangeOption[] = [];
   for (const product of products ?? []) {
     for (const variant of product.variants) {

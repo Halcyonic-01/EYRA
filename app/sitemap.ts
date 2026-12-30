@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { COLLECTIONS } from "@/config/collections";
+import { COLLECTIONS, filterByCollection } from "@/config/collections";
 import { isLaunchMode } from "@/lib/launch-mode";
 import { getProducts } from "@/lib/medusa";
 import { SITE_URL, STATIC_PATHS } from "@/lib/seo";
@@ -16,7 +16,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...STATIC_PATHS.map((path) => ({ url: `${SITE_URL}${path === "/" ? "" : path}` })),
-    ...COLLECTIONS.map((c) => ({ url: `${SITE_URL}/collections/${c.slug}` })),
+    ...COLLECTIONS.filter((c) => filterByCollection(products, c).length > 0)
+      .map((c) => ({ url: `${SITE_URL}/collections/${c.slug}` })),
     ...products.map((p) => ({ url: `${SITE_URL}/products/${encodeURIComponent(p.id)}` })),
   ];
 }

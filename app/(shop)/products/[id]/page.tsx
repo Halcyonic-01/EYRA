@@ -1,7 +1,8 @@
 import { ProductView } from "./ProductView";
 import { getProductByHandle } from "@/lib/medusa";
 import type { Metadata } from "next";
-import { canonical } from "@/lib/seo";
+import { catalogueMetadata } from "@/lib/seo";
+import { productPhotos } from "@/lib/product-images";
 
 export const revalidate = 60;
 
@@ -22,11 +23,14 @@ export async function generateMetadata({
 export async function productMetadata(id: string, live?: boolean): Promise<Metadata> {
   const product = await getProductByHandle(id, live);
   if (!product) return { title: "Product Not Found" };
-  return {
-    title: product.name,
-    description: product.description,
-    alternates: canonical(`/products/${encodeURIComponent(product.id)}`),
-  };
+  const [image] = productPhotos(product);
+  return catalogueMetadata(
+    `/products/${encodeURIComponent(product.id)}`,
+    product.seoTitle || product.name,
+    product.seoDescription || product.description,
+    image,
+    image && product.imageAlt?.[image]
+  );
 }
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {

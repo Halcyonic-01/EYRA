@@ -6,7 +6,7 @@ import { ProductsView } from "../../products/ProductsView";
 import { ProductView } from "../../products/[id]/ProductView";
 import { productMetadata } from "../../products/[id]/page";
 import { CollectionView } from "../../collections/[slug]/CollectionView";
-import { generateMetadata as collectionMetadata } from "../../collections/[slug]/page";
+import { collectionMetadata } from "../../collections/[slug]/page";
 
 import { HomeView, metadata as homeMetadata } from "../../page";
 import { CollectionsPageView, metadata as collectionsMetadata } from "../../collections/page";
@@ -24,7 +24,7 @@ export async function generateMetadata({ params, searchParams }: Props) {
   if (section === "home") return homeMetadata;
   if (section === "best-sellers") return bestSellersMetadata;
   if (section === "new-arrivals") return newArrivalsMetadata;
-  if (section === "collections") return id ? collectionMetadata({ params: Promise.resolve({ slug: id }) }) : collectionsMetadata;
+  if (section === "collections") return id ? collectionMetadata(id, true) : collectionsMetadata;
   if (id) return productMetadata(id, true);
   const { q } = await searchParams;
   return {

@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 // The fixture starts after the build, so invalidate any prebuilt HTML first.
 test.skip(process.env.SEO_PRICE_FIXTURE !== "1", "requires the isolated pricing build");
 
-test("price changes and expiry reach the catalogue, offers and feed", async ({ request }) => {
+test("price changes and expiry reach the catalogue, offers and feed", async ({ request, page }) => {
   const strict = process.env.EYRA_REQUIRE_SALE_PRICES === "true";
   let title = "Fixture Anklet";
   let contentReads = 0;
@@ -15,21 +15,29 @@ test("price changes and expiry reach the catalogue, offers and feed", async ({ r
   let mrp = price;
   let protectedProduct = false;
   let active = false;
+  let soldOut = false;
   const server = createServer((req, res) => {
     const url = new URL(req.url!, "http://localhost");
     const product = {
       id: "prod_fixture",
       title,
+      description: "Anklet for the pricing fixture.",
       handle: "fixture-anklet",
       type: { value: "Anklets" },
       thumbnail: "/images/product-1.jpg",
-      metadata: { eyra_require_sale: protectedProduct },
-      options: [],
+      metadata: {
+        eyra_require_sale: protectedProduct,
+        seo_title: "Fixture title",
+        seo_description: "Fixture description",
+        image_alt: { "/images/product-1.jpg": "Anklet detail" },
+      },
+      options: soldOut ? [{ id: "size", title: "Size", values: [{ value: "12" }] }] : [],
       variants: [{
         id: "variant_fixture",
         title: "Default",
-        options: [],
-        manage_inventory: false,
+        options: soldOut ? [{ option_id: "size", value: "12" }] : [],
+        manage_inventory: soldOut,
+        inventory_quantity: soldOut ? -1 : 0,
         calculated_price: {
           currency_code: "inr",
           original_amount: mrp,
@@ -50,7 +58,7 @@ test("price changes and expiry reach the catalogue, offers and feed", async ({ r
       if (!fields.includes("calculated_price")) {
         contentReads++;
         // The unpriced projection cannot supply a transaction price.
-        res.end(JSON.stringify({ products: [{ ...product, variants: [{ id: "variant_fixture", title: "Default", options: [] }] }], count: 1 }));
+        res.end(JSON.stringify({ products: [{ ...product, variants: [{ id: "variant_fixture", title: "Default", options: product.variants[0].options }] }], count: 1 }));
         return;
       }
       if (fields.includes("variants.id")) priceReads++;
@@ -80,6 +88,7 @@ test("price changes and expiry reach the catalogue, offers and feed", async ({ r
       if (protectedProduct && !active) {
         expect(response.status()).toBe(path.startsWith("/products/") ? 404 : 200);
         expect(html).not.toContain(title);
+        if (path === "/collections/anklets") expect(html).toContain('content="noindex, follow"');
         continue;
       }
       expect(response.status()).toBe(200);
@@ -91,6 +100,8 @@ test("price changes and expiry reach the catalogue, offers and feed", async ({ r
         expect(JSON.parse(schema![1])[0].offers).toMatchObject({ price, priceCurrency: "INR" });
       }
     }
+    const sitemap = await request.get("/sitemap.xml");
+    expect((await sitemap.text()).includes("/collections/anklets")).toBe(!protectedProduct || active);
     const feed = await request.get("/feeds/google.xml");
     expect(feed.headers()["cache-control"]).toContain("no-store");
     const xml = await feed.text();
@@ -134,6 +145,24 @@ test("price changes and expiry reach the catalogue, offers and feed", async ({ r
     await invalidate();
     await check();
     expect(contentReads).toBeGreaterThan(previousContentReads);
+    soldOut = true;
+    await invalidate();
+    await page.goto("/products");
+    await expect(page.locator("article").getByRole("button", { name: "Sold out" })).toBeDisabled();
+    await page.goto("/products/fixture-anklet");
+    await expect(page.getByRole("button", { name: "Buy now" })).toHaveCount(0);
+    await page.goto("/products/fixture-anklet?variant=variant_fixture");
+    await expect(page).toHaveTitle("Fixture title | EYRA");
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "Fixture description");
+    await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute("content", "Anklet detail");
+    await expect(page.getByRole("img", { name: "Anklet detail" }).first()).toBeVisible();
+    await expect(page.getByRole("radio", { name: /12, sold out/ })).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("button", { name: "Buy now" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Sold out" }).first()).toBeDisabled();
+    await expect(page.getByText("₹1,499", { exact: true }).first()).toBeVisible();
+    await expect(page.locator("main section").first().locator("s")).toContainText("₹3,999");
+    expect(await (await request.get("/feeds/google.xml")).text()).toContain("<g:availability>out_of_stock</g:availability>");
+    soldOut = false;
     unavailable = true;
     const unavailablePage = await request.get("/products");
     expect(await unavailablePage.text()).not.toContain(title);

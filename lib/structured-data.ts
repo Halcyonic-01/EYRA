@@ -1,3 +1,4 @@
+import { productPhotos } from "@/lib/product-images";
 import type { Product, ProductVariant } from "@/components/products/types";
 import { COLLECTIONS } from "@/config/collections";
 import { storeConfig } from "@/config/storeConfig";
@@ -92,13 +93,13 @@ export function typeCollection(type: Product["type"]): { label: string; slug: st
 }
 
 /** Home > Rings > The Product. */
-export function productBreadcrumbs(product: Pick<Product, "id" | "name" | "type">): Json {
+export function productTrail(product: Pick<Product, "id" | "name" | "type">) {
   const collection = typeCollection(product.type);
-  return breadcrumbSchema([
+  return [
     { name: "Home", path: "/" },
     ...(collection ? [{ name: collection.label, path: `/collections/${collection.slug}` }] : [{ name: "Products", path: "/products" }]),
     { name: product.name, path: `/products/${encodeURIComponent(product.id)}` },
-  ]);
+  ];
 }
 
 /** Free standard delivery on prepaid orders across India (shipping policy), with dispatch and transit times. */
@@ -140,7 +141,6 @@ function offer(url: string, price: number, inStock: number, sku?: string): Json 
     price,
     priceCurrency: CURRENCY,
     availability: isAvailable(inStock) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-    itemCondition: "https://schema.org/NewCondition",
     seller: { "@id": ORGANIZATION_ID },
     shippingDetails: shippingDetails(),
     hasMerchantReturnPolicy: returnPolicy(),
@@ -156,15 +156,18 @@ export interface ProductSchemaInput extends Product {
 export type ReviewSummary = { average: number; count: number } | null;
 
 /** A ProductGroup when variants differ only by size; otherwise a Product with one offer per variant (Single, Pair). */
-export function productSchema(product: ProductSchemaInput, reviews: ReviewSummary): Json {
+export function productSchema(product: ProductSchemaInput, reviews: ReviewSummary, variantId?: string): Json {
   const url = productUrl(product.id);
   const priced = (product.variants ?? []).filter((v) => v.price > 0);
+  const selected = priced.find((variant) => variant.id === variantId);
+  const photos = productPhotos(product, selected);
   const common: Json = {
     name: product.name,
     ...(product.description ? { description: product.description } : {}),
-    image: product.images.map(absoluteUrl),
+    ...(photos.length ? { image: photos.map(absoluteUrl) } : {}),
     brand: { "@type": "Brand", name: BRAND_NAME },
-    material: "925 Sterling Silver",
+    ...(selected?.merchant?.material || product.merchant?.material
+      ? { material: selected?.merchant?.material || product.merchant?.material } : {}),
     ...(reviews && reviews.count > 0
       ? { aggregateRating: { "@type": "AggregateRating", ratingValue: reviews.average, reviewCount: reviews.count, bestRating: 5, worstRating: 1 } }
       : {}),
@@ -188,7 +191,7 @@ export function productSchema(product: ProductSchemaInput, reviews: ReviewSummar
         sku: v.id,
         name: `${product.name}, size ${v.options[sizeTitle!]}`,
         size: v.options[sizeTitle!],
-        image: absoluteUrl(product.images[0]),
+        ...(productPhotos(product, v).length ? { image: productPhotos(product, v).map(absoluteUrl) } : {}),
         offers: offer(variantUrl(product.id, v.id), v.price, v.inStock, v.id),
       })),
     };

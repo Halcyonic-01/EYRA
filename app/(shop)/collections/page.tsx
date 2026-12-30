@@ -74,7 +74,7 @@ export async function CollectionsPageView({ live }: { live?: boolean }) {
                 >
                   <TileImage
                     src={collection.image}
-                    alt={collection.label}
+                    alt={collection.imageAlt || collection.label}
                     stretchedClass={fit.stretched}
                     normalClass={fit.normal}
                     sizes={`(max-width: 640px) 100vw, (max-width: 1024px) ${SM_WIDTHS[i] * 50}vw, ${Math.round(LG_WIDTHS[i] * 33)}vw`}

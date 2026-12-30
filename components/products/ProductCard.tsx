@@ -38,6 +38,7 @@ export function ProductCard({ product, imageLoading = "lazy" }: { product: Produ
   );
   const toggleWishlist = useWishlistStore((s) => s.toggle);
   const imageCount = product.images.length;
+  const soldOut = product.inStock <= 0;
   // The offer depends on this product's own price: WELCOME200, EYRA350 or EYRA650.
   const productOffer = productOfferFor(product.price);
 
@@ -119,8 +120,8 @@ export function ProductCard({ product, imageLoading = "lazy" }: { product: Produ
             <Image
               key={src + i}
               src={src}
-              alt={i === 0 ? product.name : ""}
-              aria-hidden={i === 0 ? undefined : true}
+              alt={i === imageIndex ? product.imageAlt?.[src] || product.name : ""}
+              aria-hidden={i !== imageIndex || undefined}
               loading={i === 0 && imageLoading !== "lazy" ? "eager" : "lazy"}
               fetchPriority={i === 0 && imageLoading === "high" ? "high" : undefined}
               fill
@@ -202,6 +203,7 @@ export function ProductCard({ product, imageLoading = "lazy" }: { product: Produ
       {/* Add to cart */}
       <div className="mt-auto w-full flex justify-center">
         <button
+          disabled={soldOut}
           onClick={(e) => {
             e.preventDefault();
             if (needsChoice) {
@@ -215,13 +217,13 @@ export function ProductCard({ product, imageLoading = "lazy" }: { product: Produ
             if (!inCart) addToCart(product, null, product.variantId);
             openBag(pathname);
           }}
-          className={`w-full max-w-[200px] flex items-center justify-center px-5 py-1.5 font-sans font-medium text-[11px] leading-[16px] whitespace-nowrap rounded-full transition-colors duration-200 ${inCart
+          className={`w-full max-w-[200px] flex items-center justify-center px-5 py-1.5 font-sans font-medium text-[11px] leading-[16px] whitespace-nowrap rounded-full transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${inCart
               ? "bg-black text-white"
               : "bg-black text-white hover:bg-[#1a1a1a]"
             }`}
           style={{ boxShadow: "inset 0px 6px 10px rgba(211,211,211,0.3)" }}
         >
-          {inCart ? "Added to cart" : "Add to cart"}
+          {soldOut ? "Sold out" : inCart ? "Added to cart" : "Add to cart"}
         </button>
       </div>
     </article>

@@ -43,7 +43,7 @@ test("search strikes through genuine MRP and hides an equal price", async ({ pag
 
 test("feed and SEO use the selling price for each variant, including sold-out sizes", () => {
   const product = {
-    id: "ring", name: "A & B", type: "ring", images: ["/image.jpg"], sizes: ["10", "12"],
+    id: "ring", name: "A & B", description: "Ring", type: "ring", images: ["/image.jpg"], sizes: ["10", "12"],
     sizeOptionTitle: "Size", variants: [
       { id: "a", price: 1399, originalPrice: 2999, inStock: 2, options: { Size: "10" } },
       { id: "b", price: 1599.5, originalPrice: 1599.5, inStock: 0, options: { Size: "12" } },

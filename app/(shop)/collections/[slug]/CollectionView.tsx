@@ -11,8 +11,7 @@ import {
   getNarrowingCollections,
 } from "@/config/collections";
 import { getProducts } from "@/lib/medusa";
-import { breadcrumbSchema } from "@/lib/structured-data";
-import { JsonLd } from "@/components/seo/JsonLd";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 
 export async function CollectionView({ slug, filter, live }: { live?: boolean; slug: string; filter?: string }) {
   // "New" is a recency view rather than a product type, and lives at its own
@@ -38,16 +37,13 @@ export async function CollectionView({ slug, filter, live }: { live?: boolean; s
 
   return (
     <>
-      <JsonLd
-        data={breadcrumbSchema([
-          { name: "Home", path: "/" },
-          { name: "Collections", path: "/collections" },
-          { name: collection.label, path: `/collections/${collection.slug}` },
-        ])}
-      />
       <section className="bg-white">
         <div className="max-w-screen-xl mx-auto px-6 lg:px-10 pt-10 pb-16">
-          {/* Heading */}
+          <Breadcrumbs items={[
+            { name: "Home", path: "/" },
+            { name: "Collections", path: "/collections" },
+            { name: collection.label, path: `/collections/${collection.slug}` },
+          ]} />
           <div className="max-w-[560px] mb-10">
             <h1 className="font-display font-light italic text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.1] text-black">
               <Link
@@ -58,6 +54,9 @@ export async function CollectionView({ slug, filter, live }: { live?: boolean; s
                 {collection.label}
               </Link>
             </h1>
+            <p className="mt-4 font-sans font-light text-base leading-7 text-[#505050]">
+              {collection.intro || collection.description}
+            </p>
             <CollectionFilter
               base={collection}
               options={narrowers}

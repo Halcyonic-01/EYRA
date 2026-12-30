@@ -14,6 +14,24 @@ export function canonical(path: string): Metadata["alternates"] {
   return { canonical: path };
 }
 
+/** Page-specific previews retain the root Open Graph site and locale. */
+export function catalogueMetadata(path: string, title: string, description: string, image?: string, alt?: string): Metadata {
+  return {
+    title,
+    description: description || undefined,
+    alternates: canonical(path),
+    openGraph: {
+      title,
+      description: description || undefined,
+      url: path,
+      siteName: "EYRA",
+      locale: "en_IN",
+      type: "website",
+      ...(image && { images: [{ url: image, alt: alt || title }] }),
+    },
+  };
+}
+
 /** Every indexable page that is not a collection or a product. */
 export const STATIC_PATHS = [
   "/",

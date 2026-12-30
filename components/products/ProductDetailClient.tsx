@@ -4,6 +4,8 @@ import { ProductPrice } from "@/components/products/ProductPrice";
 import { Stars } from "@/components/reviews/Stars";
 import { memo, useEffect, useMemo, useState, useRef } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { productPhotos } from "@/lib/product-images";
 import { usePathname, useRouter } from "next/navigation";
 import { useCartDrawer } from "@/store/useCartDrawer";
 import type { DetailProduct } from "@/lib/products";
@@ -30,6 +32,7 @@ const PAIR = "Pair";
  */
 const GalleryImages = memo(function GalleryImages({
   images,
+  imageAlt,
   active,
   name,
   fit = "object-contain px-6 pt-11 pb-5 sm:p-4",
@@ -37,6 +40,7 @@ const GalleryImages = memo(function GalleryImages({
   preloadFirst = true,
 }: {
   images: string[];
+  imageAlt?: Record<string, string>;
   active: number;
   name: string;
   /** Classes for each image's fit and padding. */
@@ -54,7 +58,7 @@ const GalleryImages = memo(function GalleryImages({
           <Image
             key={src + i}
             src={src}
-            alt={shown ? `${name}, view ${i + 1}` : ""}
+            alt={shown ? imageAlt?.[src] || `${name}, view ${i + 1}` : ""}
             aria-hidden={shown ? undefined : true}
             fill
             className={`${fit} transition-opacity duration-150 ${shown ? "opacity-100" : "opacity-0"}`}
@@ -231,6 +235,10 @@ export function ProductDetailClient({
   const [activeImage, setActiveImage] = useState(0);
   // A size as written in Medusa ("7", "7.5", "S"). A product with only one size has it picked already.
   const initialVariant = product.variants?.find((v) => v.id === initialVariantId);
+  const images = useMemo(() => {
+    const photos = productPhotos(product, initialVariant);
+    return photos.length ? photos : product.images;
+  }, [product, initialVariant]);
   const [pickedSize, setSelectedSize] = useState<string | null>(() =>
     initialVariant && product.sizeOptionTitle ? initialVariant.options[product.sizeOptionTitle] :
       product.sizes.length === 1 ? product.sizes[0] : null
@@ -285,7 +293,7 @@ export function ProductDetailClient({
     document.body.style.overflow = "hidden";
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") setLightboxOpen(false);
-      if (e.key === "ArrowRight") setActiveImage((i) => Math.min(product.images.length - 1, i + 1));
+      if (e.key === "ArrowRight") setActiveImage((i) => Math.min(images.length - 1, i + 1));
       if (e.key === "ArrowLeft") setActiveImage((i) => Math.max(0, i - 1));
     }
     window.addEventListener("keydown", onKey);
@@ -293,7 +301,7 @@ export function ProductDetailClient({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [lightboxOpen, product.images.length]);
+  }, [lightboxOpen, images.length]);
 
   const addToCart = useCartStore((s) => s.addToCart);
   const cartItems = useCartStore((s) => s.items);
@@ -316,9 +324,13 @@ export function ProductDetailClient({
     () => sizeOptions(variants, product.sizes, selection, product.sizeOptionTitle),
     [variants, product.sizes, selection, product.sizeOptionTitle]
   );
-  // A picked size that is sold out under the other choices (a pair, say) counts as not picked.
-  const selectedSize =
-    pickedSize !== null && sizeOpts.some((o) => o.value === pickedSize && o.inStock) ? pickedSize : null;
+  // A direct variant URL must show the requested size and its price even
+  // when sold out. A size made unavailable by a different choice is cleared.
+  const linkedSize = initialVariant && product.sizeOptionTitle &&
+    initialVariant.options[product.sizeOptionTitle] === pickedSize &&
+    choices.every(({ title }) => initialVariant.options[title] === selection[title]);
+  const selectedSize = pickedSize !== null && (linkedSize ||
+    sizeOpts.some((o) => o.value === pickedSize && o.inStock)) ? pickedSize : null;
   const resolved = useMemo(
     () => resolveVariant(variants, selection, product.sizeOptionTitle, hasSizes ? selectedSize : null),
     [variants, selection, product.sizeOptionTitle, hasSizes, selectedSize]
@@ -328,7 +340,9 @@ export function ProductDetailClient({
   const variantId = variants.length > 0 ? resolved.variant?.id : product.variantId;
   // Stock left for the variant being sold. Null while no variant is picked yet
   // (a ring with no size), so the stepper is not capped by a guess.
-  const maxQuantity: number | null = variants.length > 0 ? resolved.variant?.inStock ?? null : product.inStock;
+  const maxQuantity: number | null = product.inStock <= 0
+    ? 0
+    : variants.length > 0 ? resolved.variant?.inStock ?? null : product.inStock;
   // The quantity actually sold: the chosen amount, never more than the stock left.
   const sellQuantity = maxQuantity === null ? quantity : Math.min(quantity, Math.max(1, maxQuantity));
   const atMaxQuantity = maxQuantity !== null && sellQuantity >= maxQuantity;
@@ -382,6 +396,9 @@ export function ProductDetailClient({
 
   /** Buy now and Add to cart, used by the page and by the sticky bar. */
   function ctaButtons(padding: string) {
+    if (maxQuantity === 0) {
+      return <button disabled className={`flex-1 rounded-full border border-cloud text-ash ${padding}`}>Sold out</button>;
+    }
     return (
       <>
         <button
@@ -438,7 +455,7 @@ export function ProductDetailClient({
   function handleTouchEnd(e: React.TouchEvent) {
     const diff = touchStartX.current - e.changedTouches[0].clientX;
     if (Math.abs(diff) > 50) {
-      if (diff > 0) setActiveImage((i) => Math.min(product.images.length - 1, i + 1));
+      if (diff > 0) setActiveImage((i) => Math.min(images.length - 1, i + 1));
       else setActiveImage((i) => Math.max(0, i - 1));
     }
   }
@@ -517,7 +534,7 @@ export function ProductDetailClient({
                   onTouchStart={handleTouchStart}
                   onTouchEnd={handleTouchEnd}
                 >
-                  <GalleryImages images={product.images} active={activeImage} name={product.name} />
+                  <GalleryImages images={images} imageAlt={product.imageAlt} active={activeImage} name={product.name} />
                 </div>
 
                 {/* Navigation row: arrows from sm up (phones swipe), pagination dots between them. The fixed
@@ -531,15 +548,15 @@ export function ProductDetailClient({
                   >
                     <ChevronLeftIcon />
                   </button>
-                  {product.images.length > 1 ? (
+                  {images.length > 1 ? (
                     <div className="flex items-center justify-center" role="group" aria-label="Product images">
-                      {product.images.map((_, i) => {
+                      {images.map((_, i) => {
                         const active = i === activeImage;
                         return (
                           <button
                             key={i}
                             type="button"
-                            aria-label={`View image ${i + 1} of ${product.images.length}`}
+                            aria-label={`View image ${i + 1} of ${images.length}`}
                             aria-current={active ? "true" : undefined}
                             onClick={() => setActiveImage(i)}
                             className="flex h-5 w-5 items-center justify-center"
@@ -558,8 +575,8 @@ export function ProductDetailClient({
                   )}
                   <button
                     aria-label="Next image"
-                    onClick={() => setActiveImage((i) => Math.min(product.images.length - 1, i + 1))}
-                    disabled={activeImage === product.images.length - 1}
+                    onClick={() => setActiveImage((i) => Math.min(images.length - 1, i + 1))}
+                    disabled={activeImage === images.length - 1}
                     className="hidden sm:flex w-[42px] h-[42px] rounded-full bg-white items-center justify-center text-black hover:shadow-md disabled:opacity-30 transition-all duration-200"
                   >
                     <ChevronRightIcon />
@@ -765,6 +782,13 @@ export function ProductDetailClient({
                 {ctaButtons("py-3 sm:py-3.5")}
               </div>
 
+              <nav aria-label="Product guides" className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-[#505050] underline underline-offset-4">
+                <Link href="/authenticity-and-care#care">Jewellery care</Link>
+                {product.type === "ring" && <Link href="/authenticity-and-care#sizing">Ring sizing</Link>}
+                <Link href="/shipping-policy">Delivery</Link>
+                <Link href="/refund-policy">Returns</Link>
+              </nav>
+
               <PolicyBadge />
 
               {/* Policies, as a quiet list under the actions */}
@@ -950,7 +974,7 @@ export function ProductDetailClient({
         >
           <div className="flex items-center justify-between px-5 py-4 text-white">
             <span className="font-sans font-normal text-[16px] leading-[24px]">
-              {activeImage + 1}/{product.images.length}
+              {activeImage + 1}/{images.length}
             </span>
             <button
               aria-label="Close full screen"
@@ -965,7 +989,7 @@ export function ProductDetailClient({
 
           <div className="relative flex-1 mx-4 mb-4">
             {/* Same layering as the page gallery, so swiping here is instant too. */}
-            <GalleryImages images={product.images} active={activeImage} name={product.name} fit="object-contain" sizes="100vw" preloadFirst={false} />
+            <GalleryImages images={images} imageAlt={product.imageAlt} active={activeImage} name={product.name} fit="object-contain" sizes="100vw" preloadFirst={false} />
             {/* Arrows for desktop. On touch screens, swipe instead. */}
             <button
               aria-label="Previous image"
@@ -977,8 +1001,8 @@ export function ProductDetailClient({
             </button>
             <button
               aria-label="Next image"
-              onClick={() => setActiveImage((i) => Math.min(product.images.length - 1, i + 1))}
-              disabled={activeImage === product.images.length - 1}
+              onClick={() => setActiveImage((i) => Math.min(images.length - 1, i + 1))}
+              disabled={activeImage === images.length - 1}
               className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 w-[42px] h-[42px] rounded-full bg-white/10 items-center justify-center text-white hover:bg-white/20 disabled:opacity-30 transition-colors duration-200"
             >
               <ChevronRightIcon />

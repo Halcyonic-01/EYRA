@@ -95,7 +95,7 @@ export async function TrendingCarousel({ live }: { live?: boolean }) {
                   <div className="relative overflow-hidden bg-cloud aspect-square mb-3 rounded-full">
                     <Image
                       src={product.images[0]}
-                      alt={product.name}
+                      alt={product.imageAlt?.[product.images[0]] || product.name}
                       fill
                       className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                       sizes="(max-width: 640px) 150px, 220px"

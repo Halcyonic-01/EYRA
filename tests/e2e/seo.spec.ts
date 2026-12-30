@@ -30,13 +30,20 @@ test.describe("robots.txt and sitemap.xml", () => {
     expect(body).toContain(`Sitemap: ${SITE_URL}/sitemap.xml`);
   });
 
-  test("the sitemap lists every static page, collection and product in the shop, and nothing private", async ({ request, page }) => {
+  test("the sitemap lists static pages, populated collections and products, and nothing private", async ({ request, page }) => {
     const res = await request.get("/sitemap.xml");
     expect(res.status()).toBe(200);
     const locs = [...(await res.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 
     for (const path of STATIC_PATHS) expect(locs).toContain(path === "/" ? SITE_URL : `${SITE_URL}${path}`);
-    for (const c of COLLECTIONS) expect(locs).toContain(`${SITE_URL}/collections/${c.slug}`);
+    for (const c of COLLECTIONS) {
+      const path = `/collections/${c.slug}`;
+      await page.goto(path);
+      const empty = (await page.locator("article").count()) === 0;
+      expect(locs.includes(SITE_URL + path), path).toBe(!empty);
+      expect(await robotsMeta(page)).toBe(empty ? "noindex, follow" : null);
+      expect(await canonicalHref(page)).toBe(SITE_URL + path);
+    }
 
     // Every product card on /products has its page in the sitemap.
     await page.goto("/products");

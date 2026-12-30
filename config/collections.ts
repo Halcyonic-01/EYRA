@@ -15,6 +15,12 @@ export interface Collection {
   label: string;
   /** Short editorial line shown under the heading on the collection page. */
   description: string;
+  /** Optional approved editorial content for the landing page and previews. */
+  intro?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoImage?: string;
+  imageAlt?: string;
   /** Product types included in this collection. Omit to include every type. */
   types?: ReadonlyArray<Product["type"]>;
   /** Audiences included in this collection. Omit to include every audience. */

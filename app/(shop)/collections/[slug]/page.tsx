@@ -2,9 +2,11 @@ import { CollectionView } from "./CollectionView";
 import type { Metadata } from "next";
 import {
   ROUTABLE_SLUGS,
+  filterByCollection,
   getCollection,
 } from "@/config/collections";
-import { canonical } from "@/lib/seo";
+import { getProducts } from "@/lib/medusa";
+import { catalogueMetadata, SEARCH_RESULTS_ROBOTS } from "@/lib/seo";
 
 // Collections are a fixed, known set, so anything outside it is a genuine 404.
 // Without this, Next streams a 200 shell (the root loading.tsx opens a Suspense
@@ -23,13 +25,24 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
+  return collectionMetadata(slug);
+}
+
+export async function collectionMetadata(slug: string, live?: boolean): Promise<Metadata> {
   const collection = getCollection(slug);
   if (!collection) return { title: "Collection Not Found" };
+  // Index eligibility follows the canonical collection, even on filtered URLs.
+  const products = await getProducts(live);
+  const empty = filterByCollection(products, collection).length === 0;
   return {
-    title: collection.label,
-    description: collection.description,
-    // Filtered views (?filter=for-her) and aliases point at the collection itself.
-    alternates: canonical(`/collections/${collection.slug}`),
+    ...(empty ? { robots: SEARCH_RESULTS_ROBOTS } : {}),
+    ...catalogueMetadata(
+      `/collections/${collection.slug}`,
+      collection.seoTitle || collection.label,
+      collection.seoDescription || collection.description,
+      collection.seoImage,
+      collection.imageAlt
+    ),
   };
 }
 

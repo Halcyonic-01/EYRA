@@ -51,6 +51,12 @@ test.describe("structured data", () => {
     const list = crumbs.itemListElement as { position: number; item: string }[];
     expect(list[0].item).toBe(`${SITE_URL}/`);
     expect(list.at(-1)!.item).toBe(`${SITE_URL}${href}`);
+    const trail = page.getByRole("navigation", { name: "Breadcrumb" });
+    expect(await trail.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href"))))
+      .toEqual(list.slice(0, -1).map((entry) => new URL(entry.item).pathname));
+    await expect(trail.locator('[aria-current="page"]')).toHaveText(String(product.name));
+    await expect(page.getByRole("navigation", { name: "Product guides" }).getByText("Jewellery care"))
+      .toHaveAttribute("href", "/authenticity-and-care#care");
   });
 
   test("no rating is claimed without approved reviews", async ({ page }) => {
@@ -62,6 +68,9 @@ test.describe("structured data", () => {
 
   test("a collection page has breadcrumbs", async ({ page }) => {
     await page.goto("/collections/rings");
+    const trail = page.getByRole("navigation", { name: "Breadcrumb" });
+    await expect(trail.getByRole("link", { name: "Collections" })).toHaveAttribute("href", "/collections");
+    await expect(trail.locator('[aria-current="page"]')).toHaveText("Rings");
     const crumbs = (await jsonLd(page)).find((d) => d["@type"] === "BreadcrumbList")!;
     expect((crumbs.itemListElement as { item: string }[]).map((i) => i.item)).toEqual([
       `${SITE_URL}/`,

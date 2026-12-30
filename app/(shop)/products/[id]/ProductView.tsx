@@ -6,7 +6,8 @@ import { CtaBanner } from "@/components/home/CtaBanner";
 import { NewsletterBanner } from "@/components/home/NewsletterBanner";
 import { getProductByHandle, getSimilarProducts } from "@/lib/medusa";
 import { storeConfig } from "@/config/storeConfig";
-import { productBreadcrumbs, productSchema } from "@/lib/structured-data";
+import { productTrail, productSchema } from "@/lib/structured-data";
+import { Breadcrumbs } from "@/components/seo/Breadcrumbs";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { getProductReviews } from "@/lib/reviews";
@@ -23,7 +24,12 @@ export async function ProductView({ id, variant, live }: { live?: boolean; id: s
 
   return (
     <>
-      <JsonLd data={[productSchema(product, reviewSummary), productBreadcrumbs(product)]} />
+      <JsonLd data={[productSchema(product, reviewSummary, variant)]} />
+      <div className="bg-[#F7F7F7] pt-5">
+        <div className="max-w-screen-xl mx-auto px-6 lg:px-10">
+          <Breadcrumbs items={productTrail(product)} />
+        </div>
+      </div>
       <ProductDetailClient
         key={variant}
         product={product}
